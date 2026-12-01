@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Stream of Time — 3D Bible Timeline from Creation to Armageddon</title>
+  <meta
+    name="description"
+    content="Explore an interactive 3D model timeline of major Bible events from Creation to Armageddon, complete with chronology dates, scripture references, and Watchtower Online Library (wol.jw.org) study links."
+  />
+  <meta name="theme-color" content="#0e1014" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0e12'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23d8a24a' stroke-width='3'/%3E%3Cpath d='M32 14v18l11 7' fill='none' stroke='%23f4efe6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+  />
+
+  <!-- Fonts: Cormorant Garamond (editorial display), Plus Jakarta Sans (clean UI), JetBrains Mono (chronology dates) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./styles.css" />
+
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Full-Viewport Interactive 3D Canvas -->
+  <main id="viewport" aria-label="Interactive 3D Bible Timeline">
+    <div id="canvas-container" role="region" aria-label="3D Timeline Exhibit Canvas"></div>
+
+    <!-- WebGL Fallback Notice (hidden when WebGL succeeds) -->
+    <div id="webgl-fallback" class="fallback-notice" hidden>
+      <h2>3D View Unavailable</h2>
+      <p>Your browser or device does not currently have WebGL enabled. You can still browse all 20 milestones and Watchtower Online Library reference articles below.</p>
+    </div>
+
+    <!-- Subtle Floating 3D Label Tag over Active Exhibit (Overview mode) -->
+    <div id="hover-tooltip" class="hover-tooltip" aria-hidden="true"></div>
+  </main>
+
+  <!-- Top Minimal Navigation Header -->
+  <header class="top-bar" role="banner">
+    <div class="brand">
+      <h1 class="brand-title">Stream of Time</h1>
+      <p class="brand-sub">Creation to Armageddon · 3D Chronology</p>
+    </div>
+
+    <div class="top-actions" role="toolbar" aria-label="Timeline controls">
+      <button
+        id="btn-view-mode"
+        class="action-btn"
+        type="button"
+        title="Switch between Exhibit Close-Up and 3D Stream Overview"
+        aria-pressed="false"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg>
+        <span class="btn-label">Overview</span>
+      </button>
+
+      <button
+        id="btn-tour"
+        class="action-btn"
+        type="button"
+        title="Play or pause guided 3D journey"
+        aria-pressed="false"
+      >
+        <svg id="icon-tour-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="icon-tour-pause" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+        <span class="btn-label" id="label-tour">Tour</span>
+      </button>
+
+      <button
+        id="btn-open-index"
+        class="action-btn"
+        type="button"
+        title="Browse all 20 timeline milestones"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span class="btn-label">Milestones</span>
+      </button>
+
+      <button
+        id="btn-open-refs"
+        class="action-btn action-btn-accent"
+        type="button"
+        title="Open Watchtower Online Library reference articles"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="btn-label">References</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Subtle 3D Interaction Hint -->
+  <div id="gesture-hint" class="gesture-hint" aria-live="polite">
+    <span>Drag to rotate 3D model · Pinch or scroll to zoom</span>
+  </div>
+
+  <!-- Active Event Editorial Panel (Right Drawer on Desktop / Expandable Bottom Sheet on Mobile) -->
+  <aside id="detail-panel" class="detail-panel" aria-label="Selected milestone details">
+    <!-- Mobile Sheet Grab Handle -->
+    <button
+      id="sheet-handle-btn"
+      class="sheet-handle-btn"
+      type="button"
+      aria-expanded="false"
+      aria-controls="detail-body"
+      aria-label="Expand or collapse event details"
+    >
+      <span class="sheet-pill" aria-hidden="true"></span>
+      <span class="sheet-toggle-text" id="sheet-toggle-text">Details &amp; Reference Links</span>
+    </button>
+
+    <div class="detail-header">
+      <div class="detail-meta-row">
+        <span class="era-chip">
+          <span class="era-dot" id="detail-era-dot"></span>
+          <span id="detail-era-name">Creation &amp; Eden</span>
+        </span>
+        <span class="step-counter" id="detail-step-counter">01 / 20</span>
+      </div>
+      <div class="detail-date" id="detail-date">Before 4026 B.C.E.</div>
+      <h2 class="detail-title" id="detail-title">Creation of the Heavens &amp; Earth</h2>
+      <p class="detail-subtitle" id="detail-subtitle">Six Creative Periods Preparing Earth for Life</p>
+    </div>
+
+    <div id="detail-body" class="detail-body">
+      <p class="detail-summary" id="detail-summary"></p>
+
+      <div class="detail-section">
+        <h3 class="section-label">Key Chronological Points</h3>
+        <ul class="highlights-list" id="detail-highlights"></ul>
+      </div>
+
+      <div class="detail-section">
+        <h3 class="section-label">Scriptures</h3>
+        <div class="scripture-tags" id="detail-scriptures"></div>
+      </div>
+
+      <div class="detail-section">
+        <h3 class="section-label">Watchtower Online Library References</h3>
+        <div class="article-links" id="detail-articles"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Timeline Scrubber & Era Navigation Dock -->
+  <nav id="timeline-dock" class="timeline-dock" aria-label="Chronological navigation">
+    <!-- Era Quick-Jump Strip -->
+    <div id="era-strip" class="era-strip" role="tablist" aria-label="Biblical eras"></div>
+
+    <!-- Scrubber & Prev/Next Controls -->
+    <div class="dock-controls">
+      <button id="btn-prev" class="nav-arrow" type="button" aria-label="Previous milestone" title="Previous milestone (Left Arrow)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+
+      <div class="scrubber-wrap">
+        <div id="scrubber-track" class="scrubber-track" role="slider" tabindex="0" aria-label="Timeline position" aria-valuemin="1" aria-valuemax="20" aria-valuenow="1">
+          <div id="scrubber-fill" class="scrubber-fill"></div>
+          <div id="scrubber-ticks" class="scrubber-ticks"></div>
+        </div>
+        <div class="scrubber-labels">
+          <span>Creation</span>
+          <span id="scrubber-active-label" class="scrubber-active-label">Beginning</span>
+          <span>Armageddon</span>
+        </div>
+      </div>
+
+      <button id="btn-next" class="nav-arrow" type="button" aria-label="Next milestone" title="Next milestone (Right Arrow)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Milestones Quick-Jump Modal Drawer -->
+  <div id="modal-index" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-index-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-index-title" class="modal-title">All 20 Milestones</h2>
+          <p class="modal-sub">Select any event to glide directly to its 3D exhibit</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-index" aria-label="Close milestones list">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="index-list" class="modal-scroll index-list"></div>
+    </div>
+  </div>
+
+  <!-- Full Reference Library Modal -->
+  <div id="modal-refs" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-refs-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-refs-title" class="modal-title">Reference Library</h2>
+          <p class="modal-sub">Direct study articles on Watchtower Online Library (wol.jw.org)</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="modal-refs" aria-label="Close reference library">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="refs-list" class="modal-scroll refs-list"></div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loader" class="loader-screen" aria-live="polite">
+    <div class="loader-inner">
+      <div class="loader-ring"></div>
+      <p class="loader-title">Stream of Time</p>
+      <p class="loader-sub">Sculpting 20 3D exhibits from Creation to Armageddon…</p>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
