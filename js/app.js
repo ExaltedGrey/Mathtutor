@@ -355,13 +355,13 @@ function getFramedCameraGoal(index, overview) {
   const ex = exhibits[index];
   const base = ex.position;
 
-  const targetOffsetX = isMobile ? 0 : 1.15;
-  const targetOffsetY = isMobile ? -0.78 : -0.25;
+  const targetOffsetX = isMobile ? 0 : 1.5;
+  const targetOffsetY = isMobile ? -2.05 : -0.35;
 
-  const dist = isMobile ? 8.15 : 6.15;
+  const dist = isMobile ? 11.4 : 7.9;
   const camOffset = new THREE.Vector3(
-    (index % 2 === 0 ? 1.55 : -1.55) + (isMobile ? 0 : 0.85),
-    isMobile ? 1.75 : 1.55,
+    (index % 2 === 0 ? 1.65 : -1.65) + (isMobile ? 0 : 1.05),
+    isMobile ? 1.85 : 1.75,
     dist
   );
 
@@ -375,8 +375,8 @@ function glideCameraTo(index, overview, instant = false) {
   if (!camera || !controls) return;
   const { pos, target } = getFramedCameraGoal(index, overview);
 
-  controls.minDistance = overview ? 18 : 3.0;
-  controls.maxDistance = overview ? 145 : 14.5;
+  controls.minDistance = overview ? 18 : 3.4;
+  controls.maxDistance = overview ? 145 : 18.5;
 
   if (instant || state.reducedMotion) {
     camTween.active = false;
@@ -505,11 +505,11 @@ function animate() {
     if (!state.reducedMotion) {
       ex.model.animate(now + i * 0.6, dt, isActive);
     }
-    const desiredScale = isActive && !state.isOverview ? 1.07 : state.isOverview ? 1.02 : 0.92;
+    const desiredScale = isActive && !state.isOverview ? 0.94 : state.isOverview ? 0.95 : 0.8;
     const cur = ex.model.meshGroup.scale.x;
     ex.model.meshGroup.scale.setScalar(cur + (desiredScale - cur) * Math.min(dt * 5, 1));
     ex.ringMat.emissiveIntensity = isActive ? 1.25 : 0.4;
-    ex.plaque.material.opacity = state.isOverview ? 0.92 : isActive ? 0.95 : 0.42;
+    ex.plaque.material.opacity = state.isOverview ? 0.92 : isActive ? 0.92 : 0.35;
   });
 
   if (starfield && !state.reducedMotion) {
@@ -849,7 +849,7 @@ function setSheetExpanded(expanded) {
   state.sheetExpanded = expanded;
   dom.detailPanel.classList.toggle('expanded', expanded);
   dom.sheetHandleBtn.setAttribute('aria-expanded', String(expanded));
-  dom.sheetToggleText.textContent = expanded ? 'Hide Details' : 'Tap for Notes, People & Links';
+  dom.sheetToggleText.textContent = expanded ? 'Compact View' : 'Expand Full Notes & Links';
 }
 
 function openModal(modalEl) {
