@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ERAS, EVENTS, REFERENCE_GROUPS } from './data.js';
 import { createPedestal, createExhibitModel } from './models.js';
+import { LANE_META, getAliveInYear } from './people.js';
+import { TimelineMapController } from './timelineMap.js';
 
 /* ==========================================================================
    State
    ========================================================================== */
 const eraMap = Object.fromEntries(ERAS.map((e) => [e.id, e]));
 const state = {
+  appMode: '3d', // '3d' | 'map'
   currentIndex: 0,
   isOverview: false,
   isTouring: false,
@@ -21,11 +24,19 @@ const state = {
    DOM References
    ========================================================================== */
 const dom = {
+  view3d: document.getElementById('view-3d'),
+  mapView: document.getElementById('map-view'),
+  tabMode3d: document.getElementById('tab-mode-3d'),
+  tabModeMap: document.getElementById('tab-mode-map'),
+
   canvasContainer: document.getElementById('canvas-container'),
   webglFallback: document.getElementById('webgl-fallback'),
   hoverTooltip: document.getElementById('hover-tooltip'),
   gestureHint: document.getElementById('gesture-hint'),
   loader: document.getElementById('loader'),
+
+  stagePrev: document.getElementById('stage-prev'),
+  stageNext: document.getElementById('stage-next'),
 
   btnViewMode: document.getElementById('btn-view-mode'),
   btnTour: document.getElementById('btn-tour'),
@@ -45,19 +56,21 @@ const dom = {
   detailTitle: document.getElementById('detail-title'),
   detailSubtitle: document.getElementById('detail-subtitle'),
   detailSummary: document.getElementById('detail-summary'),
+  detailAliveSection: document.getElementById('detail-alive-section'),
+  detailAliveChips: document.getElementById('detail-alive-chips'),
+  btnDetailOpenMap: document.getElementById('btn-detail-open-map'),
   detailHighlights: document.getElementById('detail-highlights'),
   detailScriptures: document.getElementById('detail-scriptures'),
   detailArticles: document.getElementById('detail-articles'),
 
   eraStrip: document.getElementById('era-strip'),
+  dockProgressFill: document.getElementById('dock-progress-fill'),
   btnPrev: document.getElementById('btn-prev'),
   btnNext: document.getElementById('btn-next'),
-  scrubberTrack: document.getElementById('scrubber-track'),
-  scrubberFill: document.getElementById('scrubber-fill'),
-  scrubberTicks: document.getElementById('scrubber-ticks'),
-  scrubberActiveLabel: document.getElementById('scrubber-active-label'),
+  milestoneStrip: document.getElementById('milestone-strip'),
 
   modalIndex: document.getElementById('modal-index'),
+  indexSearchInput: document.getElementById('index-search-input'),
   indexList: document.getElementById('index-list'),
   modalRefs: document.getElementById('modal-refs'),
   refsList: document.getElementById('refs-list'),
@@ -89,15 +102,13 @@ function createDatePlaqueSprite(shortDate, accentHex) {
   c.height = 128;
   const ctx = c.getContext('2d');
 
-  // Pill background
-  ctx.fillStyle = 'rgba(14, 16, 21, 0.84)';
+  ctx.fillStyle = 'rgba(14, 16, 21, 0.86)';
   ctx.strokeStyle = accentHex;
   ctx.lineWidth = 4;
   roundRect(ctx, 20, 20, 472, 88, 44);
   ctx.fill();
   ctx.stroke();
 
-  // Crisp monospace label
   ctx.fillStyle = '#f4efe6';
   ctx.font = '600 38px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
@@ -134,16 +145,16 @@ function roundRect(ctx, x, y, w, h, r) {
 let renderer, scene, camera, controls;
 let keyLight, rimLight, hemiLight, activeSpotLight;
 let starfield;
+let mapController;
 const exhibits = [];
 const clickableTargets = [];
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2();
 
-// Camera glide animation state
 const camTween = {
   active: false,
   startTime: 0,
-  duration: 1.05,
+  duration: 0.95,
   fromPos: new THREE.Vector3(),
   toPos: new THREE.Vector3(),
   fromTarget: new THREE.Vector3(),
@@ -154,7 +165,6 @@ const targetFogColor = new THREE.Color('#12100c');
 const targetAccentColor = new THREE.Color('#d8a24a');
 
 function computeMilestonePosition(index) {
-  // Sweeping S-curved 3D chronological ribbon extending along -Z
   const spacing = 8.4;
   const z = -index * spacing;
   const x = Math.sin(index * 0.52) * 5.2;
@@ -187,7 +197,7 @@ function initThree() {
   scene.background = new THREE.Color('#0c0e12');
   scene.fog = new THREE.FogExp2('#0c0e12', 0.0145);
 
-  camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 360);
+  camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 380);
 
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -196,11 +206,10 @@ function initThree() {
   controls.rotateSpeed = 0.72;
   controls.zoomSpeed = 0.85;
   controls.minDistance = 3.1;
-  controls.maxDistance = 120;
+  controls.maxDistance = 125;
   controls.maxPolarAngle = Math.PI * 0.62;
   controls.minPolarAngle = Math.PI * 0.14;
 
-  // Cancel camera glide immediately when user interacts directly with the 3D view
   controls.addEventListener('start', () => {
     camTween.active = false;
     markInteracted();
@@ -221,15 +230,13 @@ function initThree() {
   activeSpotLight = new THREE.PointLight(0xd8a24a, 6.5, 18, 1.6);
   scene.add(activeSpotLight);
 
-  // Build 3D Starfield & Golden Dust Motes
   buildStarfield();
 
-  // Build Sweeping 3D "Stream of Time" Ribbon & All 20 Procedural Exhibits
+  // Build Sweeping 3D "Stream of Time" Ribbon & All 21 Procedural Exhibits
   const curvePoints = EVENTS.map((ev) => computeMilestonePosition(ev.index));
   const streamCurve = new THREE.CatmullRomCurve3(curvePoints);
 
-  // Main central timeline stream filament
-  const ribbonGeo = new THREE.TubeGeometry(streamCurve, 260, 0.075, 10, false);
+  const ribbonGeo = new THREE.TubeGeometry(streamCurve, 280, 0.075, 10, false);
   const ribbonMat = new THREE.MeshStandardMaterial({
     color: 0xc99c53,
     emissive: 0x7c5823,
@@ -241,8 +248,7 @@ function initThree() {
   ribbon.position.y = -1.48;
   scene.add(ribbon);
 
-  // Subtle translucent golden stream aura under the ribbon
-  const auraGeo = new THREE.TubeGeometry(streamCurve, 220, 0.28, 10, false);
+  const auraGeo = new THREE.TubeGeometry(streamCurve, 240, 0.28, 10, false);
   const auraMat = new THREE.MeshBasicMaterial({
     color: 0xd8a24a,
     transparent: true,
@@ -253,7 +259,6 @@ function initThree() {
   aura.position.y = -1.48;
   scene.add(aura);
 
-  // Create every 3D Milestone Exhibit
   EVENTS.forEach((ev, idx) => {
     const era = eraMap[ev.era];
     const pos = curvePoints[idx];
@@ -266,12 +271,10 @@ function initThree() {
     const model = createExhibitModel(ev.modelType, era.color);
     exhibitGroup.add(model.meshGroup);
 
-    // Date plaque hovering neatly beneath front edge of pedestal
     const plaque = createDatePlaqueSprite(ev.shortDate, era.color);
     plaque.position.set(0, -1.98, 0.5);
     exhibitGroup.add(plaque);
 
-    // Invisible click hitbox sphere so tapping/clicking any exhibit is effortless on mobile
     const hitbox = new THREE.Mesh(
       new THREE.SphereGeometry(2.05, 12, 12),
       new THREE.MeshBasicMaterial({ visible: false })
@@ -293,9 +296,7 @@ function initThree() {
     });
   });
 
-  // Setup pointer picking for 3D exhibit click/tap & hover tooltip
   setupPointerPicking();
-
   window.addEventListener('resize', onWindowResize);
   return true;
 }
@@ -311,7 +312,7 @@ function buildStarfield() {
   for (let i = 0; i < count; i++) {
     positions[i * 3] = (Math.random() - 0.5) * 145;
     positions[i * 3 + 1] = (Math.random() - 0.5) * 85;
-    positions[i * 3 + 2] = 24 - Math.random() * 215;
+    positions[i * 3 + 2] = 24 - Math.random() * 225;
 
     const pick = i % 7 === 0 ? softGold : i % 5 === 0 ? coolStar : warmWhite;
     colors[i * 3] = pick.r;
@@ -344,10 +345,9 @@ function getFramedCameraGoal(index, overview) {
   const isMobile = window.innerWidth <= 860;
 
   if (overview) {
-    // Wide panoramic birds-eye view revealing the full 3D Stream of Time
     const midPos = exhibits[Math.floor(EVENTS.length / 2)].position;
     return {
-      pos: new THREE.Vector3(isMobile ? 42 : 34, isMobile ? 36 : 26, midPos.z + (isMobile ? 54 : 44)),
+      pos: new THREE.Vector3(isMobile ? 44 : 36, isMobile ? 38 : 28, midPos.z + (isMobile ? 58 : 48)),
       target: new THREE.Vector3(0, -1, midPos.z - 4),
     };
   }
@@ -355,7 +355,6 @@ function getFramedCameraGoal(index, overview) {
   const ex = exhibits[index];
   const base = ex.position;
 
-  // Offset target subtly so the 3D sculpture centers in the unobstructed viewport zone
   const targetOffsetX = isMobile ? 0 : 1.15;
   const targetOffsetY = isMobile ? -0.78 : -0.25;
 
@@ -377,7 +376,7 @@ function glideCameraTo(index, overview, instant = false) {
   const { pos, target } = getFramedCameraGoal(index, overview);
 
   controls.minDistance = overview ? 18 : 3.0;
-  controls.maxDistance = overview ? 140 : 14.5;
+  controls.maxDistance = overview ? 145 : 14.5;
 
   if (instant || state.reducedMotion) {
     camTween.active = false;
@@ -392,12 +391,12 @@ function glideCameraTo(index, overview, instant = false) {
   camTween.fromTarget.copy(controls.target);
   camTween.toTarget.copy(target);
   camTween.startTime = performance.now() / 1000;
-  camTween.duration = overview ? 1.15 : 0.92;
+  camTween.duration = overview ? 1.15 : 0.88;
   camTween.active = true;
 }
 
 /* ==========================================================================
-   Pointer Picking (Click / Tap 3D Exhibits & Hover Tooltips)
+   Pointer Picking
    ========================================================================== */
 function setupPointerPicking() {
   let downX = 0;
@@ -410,20 +409,18 @@ function setupPointerPicking() {
 
   renderer.domElement.addEventListener('pointerup', (e) => {
     const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-    if (dist > 8) return; // Was an orbit drag, not a tap/click
+    if (dist > 8) return;
 
     const hitIdx = raycastExhibit(e.clientX, e.clientY);
     if (hitIdx !== null) {
       stopTour();
-      if (state.isOverview) {
-        setViewMode(false, false);
-      }
+      if (state.isOverview) setViewMode(false, false);
       selectEvent(hitIdx);
     }
   });
 
   renderer.domElement.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') return;
+    if (e.pointerType !== 'mouse' || state.appMode !== '3d') return;
     const hitIdx = raycastExhibit(e.clientX, e.clientY);
     if (hitIdx !== null) {
       renderer.domElement.style.cursor = 'pointer';
@@ -449,10 +446,7 @@ function raycastExhibit(clientX, clientY) {
   pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointerNDC, camera);
   const hits = raycaster.intersectObjects(clickableTargets, false);
-  if (hits.length > 0) {
-    return hits[0].object.userData.eventIndex;
-  }
-  return null;
+  return hits.length > 0 ? hits[0].object.userData.eventIndex : null;
 }
 
 function onWindowResize() {
@@ -464,7 +458,7 @@ function onWindowResize() {
 }
 
 /* ==========================================================================
-   Main Render Loop
+   Main Render Loop (Pauses automatically while browsing the 2D Overlap Map)
    ========================================================================== */
 let prevTime = performance.now() / 1000;
 
@@ -474,34 +468,30 @@ function animate() {
   const dt = Math.min(now - prevTime, 0.05);
   prevTime = now;
 
-  // Smooth camera glide
+  if (state.appMode !== '3d') return;
+
   if (camTween.active) {
     const elapsed = (now - camTween.startTime) / camTween.duration;
     const t = Math.min(elapsed, 1);
-    const ease = 1 - Math.pow(1 - t, 3); // cubic ease-out
+    const ease = 1 - Math.pow(1 - t, 3);
     camera.position.lerpVectors(camTween.fromPos, camTween.toPos, ease);
     controls.target.lerpVectors(camTween.fromTarget, camTween.toTarget, ease);
     if (t >= 1) camTween.active = false;
   } else if (state.isTouring && !state.isOverview && !state.reducedMotion) {
-    // Gentle orbital drift around the active sculpture during Auto-Tour
     const exPos = exhibits[state.currentIndex].position;
     const rel = camera.position.clone().sub(exPos);
     const angle = dt * 0.16;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
-    const nx = rel.x * cos - rel.z * sin;
-    const nz = rel.x * sin + rel.z * cos;
-    camera.position.set(exPos.x + nx, camera.position.y, exPos.z + nz);
+    camera.position.set(exPos.x + (rel.x * cos - rel.z * sin), camera.position.y, exPos.z + (rel.x * sin + rel.z * cos));
   }
 
   controls.update();
 
-  // Smooth atmospheric transition to active era palette
   scene.fog.color.lerp(targetFogColor, dt * 2.4);
   scene.background.lerp(targetFogColor, dt * 2.4);
   activeSpotLight.color.lerp(targetAccentColor, dt * 3.0);
 
-  // Move spotlight cleanly to active exhibit
   const activeEx = exhibits[state.currentIndex];
   if (activeEx) {
     activeSpotLight.position.lerp(
@@ -510,7 +500,6 @@ function animate() {
     );
   }
 
-  // Animate exhibits (idle sculptural motion + subtle active highlight scale)
   exhibits.forEach((ex, i) => {
     const isActive = i === state.currentIndex;
     if (!state.reducedMotion) {
@@ -518,13 +507,11 @@ function animate() {
     }
     const desiredScale = isActive && !state.isOverview ? 1.07 : state.isOverview ? 1.02 : 0.92;
     const cur = ex.model.meshGroup.scale.x;
-    const next = cur + (desiredScale - cur) * Math.min(dt * 5, 1);
-    ex.model.meshGroup.scale.setScalar(next);
+    ex.model.meshGroup.scale.setScalar(cur + (desiredScale - cur) * Math.min(dt * 5, 1));
     ex.ringMat.emissiveIntensity = isActive ? 1.25 : 0.4;
     ex.plaque.material.opacity = state.isOverview ? 0.92 : isActive ? 0.95 : 0.42;
   });
 
-  // Gentle cosmic drift
   if (starfield && !state.reducedMotion) {
     starfield.rotation.z = Math.sin(now * 0.03) * 0.035;
   }
@@ -533,7 +520,41 @@ function animate() {
 }
 
 /* ==========================================================================
-   UI Rendering & Interaction Wiring
+   Primary Mode Switcher (3D Timeline <-> Kings, Judges & Lifespans Map)
+   ========================================================================== */
+function setAppMode(mode, mapOptions = null) {
+  state.appMode = mode;
+  const isMap = mode === 'map';
+
+  document.body.classList.toggle('mode-map', isMap);
+  dom.view3d.hidden = isMap;
+  dom.mapView.hidden = !isMap;
+
+  dom.tabMode3d.classList.toggle('active', !isMap);
+  dom.tabMode3d.setAttribute('aria-selected', String(!isMap));
+  dom.tabModeMap.classList.toggle('active', isMap);
+  dom.tabModeMap.setAttribute('aria-selected', String(isMap));
+
+  if (isMap) {
+    stopTour();
+    dom.hoverTooltip.classList.remove('visible');
+    if (mapOptions && mapController) {
+      if (mapOptions.personId) {
+        mapController.focusPerson(mapOptions.personId);
+      } else if (mapOptions.chapter) {
+        mapController.selectChapter(mapOptions.chapter, mapOptions.year ?? null);
+      }
+    }
+    history.replaceState(null, '', `#map-${mapController?.activeChapterId || 'divided'}`);
+  } else {
+    onWindowResize();
+    const ev = EVENTS[state.currentIndex];
+    if (ev) history.replaceState(null, '', `#${ev.id}`);
+  }
+}
+
+/* ==========================================================================
+   UI Rendering & Easy Navigation Controls
    ========================================================================== */
 function buildStaticUI() {
   // 1. Era Quick-Jump Strip
@@ -554,57 +575,32 @@ function buildStaticUI() {
     dom.eraStrip.appendChild(btn);
   });
 
-  // 2. Scrubber Ticks
-  dom.scrubberTicks.innerHTML = '';
+  // 2. Scrollable Milestone Filmstrip Pills
+  dom.milestoneStrip.innerHTML = '';
   EVENTS.forEach((ev, idx) => {
-    const tick = document.createElement('button');
-    tick.type = 'button';
-    tick.className = 'scrubber-tick';
-    tick.title = `${ev.shortDate} — ${ev.title}`;
-    tick.setAttribute('aria-label', `Jump to ${ev.title} (${ev.date})`);
-    tick.addEventListener('click', (e) => {
-      e.stopPropagation();
+    const era = eraMap[ev.era];
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'ms-pill';
+    pill.role = 'option';
+    pill.dataset.idx = String(idx);
+    pill.style.setProperty('--pill-accent', era.color);
+    pill.innerHTML = `
+      <span class="ms-pill-date">${String(idx + 1).padStart(2, '0')} · ${ev.shortDate}</span>
+      <span class="ms-pill-title">${ev.title}</span>
+    `;
+    pill.addEventListener('click', () => {
       stopTour();
       if (state.isOverview) setViewMode(false, false);
       selectEvent(idx);
     });
-    dom.scrubberTicks.appendChild(tick);
+    dom.milestoneStrip.appendChild(pill);
   });
 
-  // 3. Milestones Index Modal (Grouped by Era)
-  dom.indexList.innerHTML = '';
-  ERAS.forEach((era) => {
-    const section = document.createElement('section');
-    const eraEvents = EVENTS.filter((ev) => ev.era === era.id);
-    section.innerHTML = `
-      <div class="group-heading">
-        <span class="era-dot" style="background:${era.color}"></span>
-        <span>${era.name} · ${era.span}</span>
-      </div>
-      <div class="index-grid"></div>
-    `;
-    const grid = section.querySelector('.index-grid');
-    eraEvents.forEach((ev) => {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'index-item';
-      item.dataset.idx = String(ev.index);
-      item.innerHTML = `
-        <span class="index-item-date">${String(ev.index + 1).padStart(2, '0')} · ${ev.date}</span>
-        <span class="index-item-title">${ev.title}</span>
-      `;
-      item.addEventListener('click', () => {
-        closeModals();
-        stopTour();
-        if (state.isOverview) setViewMode(false, false);
-        selectEvent(ev.index);
-      });
-      grid.appendChild(item);
-    });
-    dom.indexList.appendChild(section);
-  });
+  // 3. Searchable Milestones Modal
+  renderIndexModalList('');
 
-  // 4. Full Reference Library Modal (Watchtower Online Library links)
+  // 4. Full Reference Library Modal
   dom.refsList.innerHTML = '';
   REFERENCE_GROUPS.forEach((grp) => {
     const section = document.createElement('section');
@@ -634,6 +630,60 @@ function buildStaticUI() {
   });
 }
 
+function renderIndexModalList(filterText = '') {
+  const q = filterText.trim().toLowerCase();
+  dom.indexList.innerHTML = '';
+
+  ERAS.forEach((era) => {
+    const eraEvents = EVENTS.filter((ev) => {
+      if (ev.era !== era.id) return false;
+      if (!q) return true;
+      return (
+        ev.title.toLowerCase().includes(q) ||
+        ev.date.toLowerCase().includes(q) ||
+        ev.subtitle.toLowerCase().includes(q) ||
+        ev.summary.toLowerCase().includes(q)
+      );
+    });
+
+    if (eraEvents.length === 0) return;
+
+    const section = document.createElement('section');
+    section.innerHTML = `
+      <div class="group-heading">
+        <span class="era-dot" style="background:${era.color}"></span>
+        <span>${era.name} · ${era.span}</span>
+      </div>
+      <div class="index-grid"></div>
+    `;
+    const grid = section.querySelector('.index-grid');
+    eraEvents.forEach((ev) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'index-item';
+      item.classList.toggle('current', ev.index === state.currentIndex);
+      item.dataset.idx = String(ev.index);
+      item.innerHTML = `
+        <span class="index-item-date">${String(ev.index + 1).padStart(2, '0')} · ${ev.date}</span>
+        <span class="index-item-title">${ev.title}</span>
+      `;
+      item.addEventListener('click', () => {
+        closeModals();
+        stopTour();
+        if (state.appMode !== '3d') setAppMode('3d');
+        if (state.isOverview) setViewMode(false, false);
+        selectEvent(ev.index);
+      });
+      grid.appendChild(item);
+    });
+    dom.indexList.appendChild(section);
+  });
+
+  if (dom.indexList.children.length === 0) {
+    dom.indexList.innerHTML = `<p class="insp-empty">No milestones match “${filterText}”.</p>`;
+  }
+}
+
 function selectEvent(index, instantCamera = false) {
   const clamped = Math.max(0, Math.min(EVENTS.length - 1, index));
   state.currentIndex = clamped;
@@ -641,7 +691,6 @@ function selectEvent(index, instantCamera = false) {
   const ev = EVENTS[clamped];
   const era = eraMap[ev.era];
 
-  // Update CSS dynamic era accent
   document.documentElement.style.setProperty('--accent-active', era.color);
   targetFogColor.set(era.fogColor);
   targetAccentColor.set(era.color);
@@ -654,6 +703,35 @@ function selectEvent(index, instantCamera = false) {
   dom.detailTitle.textContent = ev.title;
   dom.detailSubtitle.textContent = ev.subtitle;
   dom.detailSummary.textContent = ev.summary;
+
+  // Populate "Alive / Serving Around This Time" preview chips when milestone has focusYear
+  if (typeof ev.focusYear === 'number') {
+    const aliveNow = getAliveInYear(ev.focusYear).slice(0, 7);
+    if (aliveNow.length > 0) {
+      dom.detailAliveSection.hidden = false;
+      dom.detailAliveChips.innerHTML = aliveNow
+        .map((p) => {
+          const lane = LANE_META[p.lane];
+          return `
+            <button type="button" class="alive-mini-chip" data-open-person="${p.id}">
+              <span class="era-dot" style="background:${lane.color}"></span>
+              <span>${p.name}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      dom.detailAliveChips.querySelectorAll('[data-open-person]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setAppMode('map', { personId: btn.dataset.openPerson });
+        });
+      });
+    } else {
+      dom.detailAliveSection.hidden = true;
+    }
+  } else {
+    dom.detailAliveSection.hidden = true;
+  }
 
   dom.detailHighlights.innerHTML = ev.highlights.map((h) => `<li>${h}</li>`).join('');
   dom.detailScriptures.innerHTML = ev.scriptures
@@ -673,11 +751,10 @@ function selectEvent(index, instantCamera = false) {
     )
     .join('');
 
-  // Reset detail panel scroll top cleanly
   const bodyEl = document.getElementById('detail-body');
   if (bodyEl) bodyEl.scrollTop = 0;
 
-  // Update Era Strip active pill
+  // Update Era Strip
   dom.eraStrip.querySelectorAll('.era-btn').forEach((btn) => {
     const active = btn.dataset.era === ev.era;
     btn.classList.toggle('active', active);
@@ -687,35 +764,45 @@ function selectEvent(index, instantCamera = false) {
     }
   });
 
-  // Update Scrubber
-  const pct = (clamped / (EVENTS.length - 1)) * 100;
-  dom.scrubberFill.style.width = `${pct}%`;
-  dom.scrubberActiveLabel.textContent = ev.shortDate;
-  dom.scrubberTrack.setAttribute('aria-valuenow', String(clamped + 1));
+  // Update Thin Progress Bar & Milestone Pill Filmstrip
+  const pct = ((clamped + 1) / EVENTS.length) * 100;
+  dom.dockProgressFill.style.width = `${pct}%`;
 
-  dom.scrubberTicks.querySelectorAll('.scrubber-tick').forEach((tick, i) => {
-    tick.classList.toggle('active', i === clamped);
-    tick.classList.toggle('passed', i < clamped);
+  dom.milestoneStrip.querySelectorAll('.ms-pill').forEach((pill, i) => {
+    const active = i === clamped;
+    pill.classList.toggle('active', active);
+    pill.setAttribute('aria-selected', String(active));
+    if (active) {
+      pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
   });
 
-  // Update Index Modal current marker
+  // Sync Index Modal current highlight
   dom.indexList.querySelectorAll('.index-item').forEach((item) => {
     item.classList.toggle('current', Number(item.dataset.idx) === clamped);
   });
 
-  // Prev / Next disabled states
-  dom.btnPrev.disabled = clamped === 0;
-  dom.btnNext.disabled = clamped === EVENTS.length - 1;
+  // Prev / Next disabled states (both Dock & Floating Stage Arrows)
+  const atStart = clamped === 0;
+  const atEnd = clamped === EVENTS.length - 1;
+  dom.btnPrev.disabled = atStart;
+  dom.btnNext.disabled = atEnd;
+  dom.stagePrev.disabled = atStart;
+  dom.stageNext.disabled = atEnd;
 
-  // Update URL hash cleanly without pushing history clutter
-  if (window.location.hash !== `#${ev.id}`) {
+  if (state.appMode === '3d' && window.location.hash !== `#${ev.id}`) {
     history.replaceState(null, '', `#${ev.id}`);
   }
 
-  // Glide 3D Camera
   if (!state.isOverview) {
     glideCameraTo(clamped, false, instantCamera);
   }
+}
+
+function stepMilestone(delta) {
+  stopTour();
+  if (state.isOverview) setViewMode(false, false);
+  selectEvent(state.currentIndex + delta);
 }
 
 function setViewMode(overview, animateCam = true) {
@@ -723,12 +810,8 @@ function setViewMode(overview, animateCam = true) {
   dom.btnViewMode.setAttribute('aria-pressed', String(overview));
   dom.btnViewMode.querySelector('.btn-label').textContent = overview ? 'Exhibit' : 'Overview';
 
-  if (overview) {
-    setSheetExpanded(false);
-  }
-  if (animateCam) {
-    glideCameraTo(state.currentIndex, overview, false);
-  }
+  if (overview) setSheetExpanded(false);
+  if (animateCam) glideCameraTo(state.currentIndex, overview, false);
 }
 
 function toggleTour() {
@@ -766,12 +849,16 @@ function setSheetExpanded(expanded) {
   state.sheetExpanded = expanded;
   dom.detailPanel.classList.toggle('expanded', expanded);
   dom.sheetHandleBtn.setAttribute('aria-expanded', String(expanded));
-  dom.sheetToggleText.textContent = expanded ? 'Hide Details' : 'Details & Reference Links';
+  dom.sheetToggleText.textContent = expanded ? 'Hide Details' : 'Tap for Notes, People & Links';
 }
 
 function openModal(modalEl) {
   closeModals();
   modalEl.hidden = false;
+  if (modalEl === dom.modalIndex) {
+    dom.indexSearchInput.value = '';
+    renderIndexModalList('');
+  }
 }
 
 function closeModals() {
@@ -786,9 +873,29 @@ function markInteracted() {
 }
 
 /* ==========================================================================
-   Event Listeners (Touch, Scrubber, Sheet Swipe, Keyboard)
+   Event Listeners
    ========================================================================== */
 function bindEvents() {
+  // Primary Mode Switcher
+  dom.tabMode3d.addEventListener('click', () => setAppMode('3d'));
+  dom.tabModeMap.addEventListener('click', () => {
+    const ev = EVENTS[state.currentIndex];
+    if (ev?.mapChapter) {
+      setAppMode('map', { chapter: ev.mapChapter, year: ev.focusYear });
+    } else {
+      setAppMode('map');
+    }
+  });
+
+  // Inline "Overlap Map →" button inside 3D Detail Panel
+  dom.btnDetailOpenMap.addEventListener('click', () => {
+    const ev = EVENTS[state.currentIndex];
+    setAppMode('map', {
+      chapter: ev?.mapChapter || 'divided',
+      year: ev?.focusYear ?? -746,
+    });
+  });
+
   dom.btnViewMode.addEventListener('click', () => {
     stopTour();
     setViewMode(!state.isOverview, true);
@@ -798,19 +905,17 @@ function bindEvents() {
   dom.btnOpenIndex.addEventListener('click', () => openModal(dom.modalIndex));
   dom.btnOpenRefs.addEventListener('click', () => openModal(dom.modalRefs));
 
-  dom.btnPrev.addEventListener('click', () => {
-    stopTour();
-    if (state.isOverview) setViewMode(false, false);
-    selectEvent(state.currentIndex - 1);
+  dom.btnPrev.addEventListener('click', () => stepMilestone(-1));
+  dom.btnNext.addEventListener('click', () => stepMilestone(1));
+  dom.stagePrev.addEventListener('click', () => stepMilestone(-1));
+  dom.stageNext.addEventListener('click', () => stepMilestone(1));
+
+  // Search filter in Milestones Modal
+  dom.indexSearchInput.addEventListener('input', (e) => {
+    renderIndexModalList(e.target.value);
   });
 
-  dom.btnNext.addEventListener('click', () => {
-    stopTour();
-    if (state.isOverview) setViewMode(false, false);
-    selectEvent(state.currentIndex + 1);
-  });
-
-  // Mobile Bottom Sheet Toggle & Vertical Swipe Gesture
+  // Mobile Bottom Sheet Toggle & Swipe
   dom.sheetHandleBtn.addEventListener('click', () => {
     setSheetExpanded(!state.sheetExpanded);
   });
@@ -838,35 +943,7 @@ function bindEvents() {
     { passive: true }
   );
 
-  // Scrubber Continuous Pointer Dragging (Desktop & Touch)
-  let scrubbing = false;
-  const scrubFromClientX = (clientX) => {
-    const rect = dom.scrubberTrack.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    const idx = Math.round(ratio * (EVENTS.length - 1));
-    if (idx !== state.currentIndex) {
-      if (state.isOverview) setViewMode(false, false);
-      selectEvent(idx);
-    }
-  };
-
-  dom.scrubberTrack.addEventListener('pointerdown', (e) => {
-    scrubbing = true;
-    stopTour();
-    dom.scrubberTrack.setPointerCapture(e.pointerId);
-    scrubFromClientX(e.clientX);
-  });
-
-  dom.scrubberTrack.addEventListener('pointermove', (e) => {
-    if (!scrubbing) return;
-    scrubFromClientX(e.clientX);
-  });
-
-  dom.scrubberTrack.addEventListener('pointerup', () => {
-    scrubbing = false;
-  });
-
-  // Modal close handlers
+  // Modal Close
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', closeModals);
   });
@@ -884,33 +961,31 @@ function bindEvents() {
       return;
     }
     const modalOpen = !dom.modalIndex.hidden || !dom.modalRefs.hidden;
-    if (modalOpen) return;
+    const typing = document.activeElement?.tagName === 'INPUT';
+    if (modalOpen || typing) return;
 
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      stopTour();
-      if (state.isOverview) setViewMode(false, false);
-      selectEvent(state.currentIndex + 1);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      stopTour();
-      if (state.isOverview) setViewMode(false, false);
-      selectEvent(state.currentIndex - 1);
-    } else if (e.key.toLowerCase() === 'o') {
-      stopTour();
-      setViewMode(!state.isOverview, true);
-    } else if (e.key === ' ') {
-      if (document.activeElement?.tagName !== 'BUTTON' && document.activeElement?.tagName !== 'A') {
+    if (state.appMode === '3d') {
+      if (e.key === 'ArrowRight') {
         e.preventDefault();
-        toggleTour();
+        stepMilestone(1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepMilestone(-1);
+      } else if (e.key.toLowerCase() === 'o') {
+        stopTour();
+        setViewMode(!state.isOverview, true);
+      } else if (e.key === ' ') {
+        if (document.activeElement?.tagName !== 'BUTTON' && document.activeElement?.tagName !== 'A') {
+          e.preventDefault();
+          toggleTour();
+        }
       }
     }
   });
 
-  // Fade out hint gently after 7 seconds
   window.setTimeout(() => {
     markInteracted();
-  }, 7000);
+  }, 7500);
 }
 
 /* ==========================================================================
@@ -920,12 +995,29 @@ function boot() {
   buildStaticUI();
   bindEvents();
 
+  mapController = new TimelineMapController({
+    onJumpTo3D(milestoneId) {
+      const idx = EVENTS.findIndex((ev) => ev.id === milestoneId);
+      setAppMode('3d');
+      if (idx >= 0) {
+        if (state.isOverview) setViewMode(false, false);
+        selectEvent(idx);
+      }
+    },
+  });
+
   const webglReady = initThree();
 
-  // Check URL hash for direct milestone deep link
-  const hashId = window.location.hash.replace('#', '');
-  const initialIdx = EVENTS.findIndex((ev) => ev.id === hashId);
-  selectEvent(initialIdx >= 0 ? initialIdx : 0, true);
+  // Support deep links to either a 3D milestone (#judges, #divided) or Overlap Map (#map-divided)
+  const rawHash = window.location.hash.replace('#', '');
+  if (rawHash.startsWith('map')) {
+    const ch = rawHash.split('-')[1] || 'divided';
+    selectEvent(0, true);
+    setAppMode('map', { chapter: ch });
+  } else {
+    const initialIdx = EVENTS.findIndex((ev) => ev.id === rawHash);
+    selectEvent(initialIdx >= 0 ? initialIdx : 0, true);
+  }
 
   if (webglReady) {
     animate();

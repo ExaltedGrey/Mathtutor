@@ -522,6 +522,59 @@ export function createExhibitModel(type, accentHex) {
       break;
     }
 
+    /* 7B. PERIOD OF THE JUDGES — Gideon's Torch, Bronze Scales of Justice & Shofar Horn */
+    case 'judges': {
+      // Stone justice pedestal stand & bronze pillar
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 1.55, 10), matBronze(0x8f6b43));
+      stand.position.y = -0.15;
+      root.add(stand);
+
+      // Balanced bronze crossbar + twin hanging pans
+      const beam = new THREE.Group();
+      beam.position.y = 0.56;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.065, 0.07), matGold(0xe0b256, 0.25));
+      beam.add(bar);
+
+      [-0.72, 0.72].forEach((x) => {
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.52, 6), matGold(0xd8a852, 0.2));
+        cord.position.set(x, -0.26, 0);
+        const pan = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.18, 0.09, 14),
+          matGold(0xe5b855, 0.3)
+        );
+        pan.position.set(x, -0.54, 0);
+        beam.add(cord, pan);
+      });
+      root.add(beam);
+
+      // Gideon's Torch & Radiant Flame crowning the center
+      const torchCup = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.3, 8), matBronze(0xa67440));
+      torchCup.rotation.x = Math.PI;
+      torchCup.position.y = 0.72;
+      root.add(torchCup);
+
+      const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 1), matGlow(0xffb84d, 1.35));
+      flame.scale.set(0.8, 1.5, 0.8);
+      flame.position.y = 1.04;
+      root.add(flame);
+
+      // Curved Ram's Horn (Shofar) resting across lower base
+      const horn = new THREE.Mesh(
+        new THREE.TorusGeometry(0.55, 0.075, 10, 24, Math.PI * 0.75),
+        matStone(0xd9c29c, 0.65)
+      );
+      horn.position.set(0, -0.52, 0.42);
+      horn.rotation.set(0.35, 0.2, -0.4);
+      root.add(horn);
+
+      animators.push((t) => {
+        beam.rotation.z = Math.sin(t * 1.4) * 0.08;
+        flame.scale.y = 1.45 + Math.sin(t * 6.5) * 0.18;
+        flame.rotation.y = t * 1.6;
+      });
+      break;
+    }
+
     /* 8. DAVIDIC COVENANT — Royal Crown, Scepter & Harp Emblem */
     case 'david': {
       const crownGroup = new THREE.Group();

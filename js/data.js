@@ -98,13 +98,15 @@ export const EVENTS = [
     title: 'Adam Created & First Prophecy',
     subtitle: 'The Garden of Eden & Genesis 3:15',
     modelType: 'eden',
+    mapChapter: 'patriarchs',
+    focusYear: -4026,
     scriptures: ['Genesis 2:7, 15–22', 'Genesis 3:15', 'Romans 5:12'],
     summary:
       'Jehovah forms Adam as a perfect human with free will and creates Eve as his complement in the Garden of Eden. Following Satan’s deception and mankind’s rebellion, God immediately utters the Bible’s foundational prophecy at Genesis 3:15—promising an “offspring” who will bruise the serpent in the head.',
     highlights: [
       'Bible chronology counts back from 539 B.C.E. to 4026 B.C.E. for Adam’s creation.',
       'Genesis 3:15 launches the central Kingdom theme uniting the entire Bible.',
-      'Jehovah begins his “seventh day” of rest regarding earthly creation.',
+      'Adam lived 930 years, overlapping Lamech (Noah’s father) by 56 years.',
     ],
     articles: [
       {
@@ -112,12 +114,12 @@ export const EVENTS = [
         url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1102014242',
       },
       {
-        title: 'Measuring Events in the Stream of Time (si pp. 284–298)',
-        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1101990130',
+        title: 'Life-Spans of the Patriarchs (wol.jw.org)',
+        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1200012683',
       },
       {
-        title: '4026–2370 B.C.E. — Religious Disunity: How It Began (g89)',
-        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/101989002',
+        title: 'Measuring Events in the Stream of Time (si pp. 284–298)',
+        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1101990130',
       },
     ],
   },
@@ -130,13 +132,15 @@ export const EVENTS = [
     title: 'The Global Deluge',
     subtitle: 'Noah’s Ark & the Rainbow Covenant',
     modelType: 'ark',
+    mapChapter: 'patriarchs',
+    focusYear: -2370,
     scriptures: ['Genesis 6:13–22', 'Genesis 7:6, 11', 'Genesis 9:11–16'],
     summary:
       '1,656 years after Adam’s creation, earth is filled with violence under the influence of disobedient angels and their Nephilim offspring. Faithful Noah builds a massive three-deck ark. In the autumn of 2370 B.C.E., the Deluge sweeps away the ungodly world while preserving eight souls; afterward God establishes the rainbow covenant.',
     highlights: [
-      'Deluge begins in Noah’s 600th year (2370 B.C.E.) and lasts over a full solar year.',
+      'Deluge begins in Noah’s 600th year (2370 B.C.E.), the exact year Methuselah died at age 969.',
       'Rainbow covenant promises never again to destroy all flesh by a global flood.',
-      'All post-Flood nations descend from Noah’s sons Shem, Ham, and Japheth.',
+      'Noah’s son Shem survived the Flood and lived 150 years alongside Abraham.',
     ],
     articles: [
       {
@@ -158,12 +162,14 @@ export const EVENTS = [
     title: 'The Tower of Babel',
     subtitle: 'Confusion of Languages & Scattering of Peoples',
     modelType: 'babel',
+    mapChapter: 'patriarchs',
+    focusYear: -2269,
     scriptures: ['Genesis 10:8–10', 'Genesis 11:1–9'],
     summary:
       'In defiance of God’s command to fill the earth, rebels led by Nimrod begin building a city and towering ziggurat on the plains of Shinar to make a celebrated name for themselves. Jehovah foils their project by confusing their single language, scattering humanity across the earth by family and tongue.',
     highlights: [
       'Marks the rise of organized human defiance and false religious traditions.',
-      'Explains the global dispersion of the 70 post-Flood family groups.',
+      'Noah, Shem, and Eber were still alive when languages were confused at Babel.',
       'Babel becomes the ancient origin of Babylon’s enduring symbolic meaning.',
     ],
     articles: [
@@ -186,6 +192,8 @@ export const EVENTS = [
     title: 'The Abrahamic Covenant',
     subtitle: 'Promise of the Seed Through Whom All Nations Are Blessed',
     modelType: 'abraham',
+    mapChapter: 'patriarchs',
+    focusYear: -1943,
     scriptures: ['Genesis 12:1–7', 'Genesis 22:15–18', 'Galatians 3:16, 17'],
     summary:
       'At age 75, Abraham obeys Jehovah by crossing the Euphrates River into Canaan, validating the Abrahamic covenant on Nisan 14, 1943 B.C.E. God reveals that the promised “offspring” of Genesis 3:15 will descend through Abraham, Isaac, and Jacob—and later specifies the royal tribe of Judah.',
@@ -214,6 +222,8 @@ export const EVENTS = [
     title: 'Exodus from Egypt & Mosaic Law',
     subtitle: 'Ten Plagues, Red Sea Crossing & Mount Sinai',
     modelType: 'exodus',
+    mapChapter: 'patriarchs',
+    focusYear: -1513,
     scriptures: ['Exodus 12:40–42', 'Exodus 14:21–31', 'Exodus 19:5–20:17'],
     summary:
       'Exactly 430 years after Abraham crossed the Euphrates, Jehovah humiliates Egypt’s gods with ten plagues, institutes the Passover, parts the Red Sea to liberate Israel, and organizes them into a dedicated nation under the Mosaic Law covenant mediated by Moses at Mount Sinai.',
@@ -240,15 +250,17 @@ export const EVENTS = [
     date: '1473 B.C.E.',
     shortDate: '1473 B.C.E.',
     title: 'Israel Enters the Promised Land',
-    subtitle: 'Joshua Leads the Crossing of the Jordan & Era of Judges',
+    subtitle: 'Joshua Leads the Crossing of the Jordan',
     modelType: 'arkCovenant',
-    scriptures: ['Joshua 3:14–17', 'Joshua 6:20', 'Judges 2:16–18'],
+    mapChapter: 'judges',
+    focusYear: -1473,
+    scriptures: ['Joshua 3:14–17', 'Joshua 6:20', 'Joshua 24:15'],
     summary:
-      'After 40 years in the wilderness, Joshua leads the nation across the flooded Jordan River behind the Ark of the Covenant in 1473 B.C.E. Jericho’s walls collapse, the major conquest of Canaan concludes by 1467 B.C.E., and Jehovah raises up courageous judges over the next three centuries to deliver Israel.',
+      'After 40 years in the wilderness, Joshua leads the nation across the flooded Jordan River behind the Ark of the Covenant in 1473 B.C.E. Jericho’s walls collapse, the major conquest of Canaan concludes by 1467 B.C.E., and the tribes receive their territorial inheritances.',
     highlights: [
       'Fulfills God’s oath to give Canaan to Abraham’s descendants.',
       'Major conquest completed in six years (1473–1467 B.C.E.).',
-      'Judges such as Deborah, Gideon, Jephthah, and Samson uphold true worship.',
+      'Sets the stage for the 300+ year period of Israel’s Judges.',
     ],
     articles: [
       {
@@ -262,20 +274,52 @@ export const EVENTS = [
     ],
   },
   {
-    id: 'david',
+    id: 'judges',
     index: 7,
+    era: 'kingdom',
+    date: 'c. 1450 – 1117 B.C.E.',
+    shortDate: 'The Judges',
+    title: 'Period of the Judges & Saviors',
+    subtitle: 'Othniel, Deborah, Gideon, Jephthah, Samson & Samuel',
+    modelType: 'judges',
+    mapChapter: 'judges',
+    focusYear: -1220,
+    scriptures: ['Judges 2:16–18', 'Judges 7:20', 'Acts 13:20', 'Hebrews 11:32'],
+    summary:
+      'For roughly three centuries between Joshua and King Saul, Jehovah acts as Israel’s unseen King, raising up 12 named judges (plus prophetess Deborah, Eli, and Samuel) from various tribes to rescue repentant Israel from oppressors and champion pure worship.',
+    highlights: [
+      'Twelve named judges from Othniel through Samson served regionally—some overlapping.',
+      'Gideon’s 300 men with horns and torches routed Midian; Samson delivered Israel from Philistines.',
+      'Prophet Samuel bridged the Judges and Monarchy, anointing both Saul (1117) and David.',
+    ],
+    articles: [
+      {
+        title: 'Judge — Insight on the Scriptures (it-2 p. 134)',
+        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1200002545',
+      },
+      {
+        title: 'Bible Book Number 7—Judges (si)',
+        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1101990068',
+      },
+    ],
+  },
+  {
+    id: 'david',
+    index: 8,
     era: 'kingdom',
     date: '1070 B.C.E.',
     shortDate: '1070 B.C.E.',
     title: 'Kingdom Covenant with David',
     subtitle: 'Promise of an Eternal Royal Dynasty',
     modelType: 'david',
+    mapChapter: 'judges',
+    focusYear: -1070,
     scriptures: ['2 Samuel 7:12–16', 'Psalm 89:3, 4', 'Luke 1:32, 33'],
     summary:
-      'Following Saul’s reign (begun 1117 B.C.E.), faithful David becomes king over all Israel and brings the Ark to Jerusalem. Around 1070 B.C.E., Jehovah makes a solemn Kingdom covenant with David: his royal house and throne will stand firm to time indefinite through a permanent Heir—the Messiah.',
+      'Following Saul’s 40-year reign (1117–1078 B.C.E.), faithful David becomes king over all Israel and brings the Ark to Jerusalem. Around 1070 B.C.E., Jehovah conveys through the prophet Nathan a solemn Kingdom covenant: David’s royal house and throne will stand firm forever through the Messiah.',
     highlights: [
       'Narrows the lineage of the promised Offspring to King David’s royal house.',
-      'Establishes Jerusalem as the earthly capital of Jehovah’s typical kingdom.',
+      'Prophets Samuel, Gad, and Nathan guided David during the united monarchy.',
       'David composes inspired Psalms celebrating the coming Messianic King.',
     ],
     articles: [
@@ -291,13 +335,15 @@ export const EVENTS = [
   },
   {
     id: 'temple',
-    index: 8,
+    index: 9,
     era: 'kingdom',
     date: '1027 B.C.E.',
     shortDate: '1027 B.C.E.',
     title: 'Solomon’s Temple Completed',
     subtitle: 'Center of Pure Worship on Mount Moriah',
     modelType: 'temple',
+    mapChapter: 'judges',
+    focusYear: -1027,
     scriptures: ['1 Kings 6:1, 37, 38', '1 Kings 8:10, 11', '2 Chronicles 7:1'],
     summary:
       'In the fourth year of his reign (1034 B.C.E., the 480th year after the Exodus), King Solomon begins constructing Jehovah’s magnificent temple in Jerusalem. Completed seven and a half years later in 1027 B.C.E., the temple serves as Israel’s focal point of true worship for 420 years.',
@@ -319,25 +365,31 @@ export const EVENTS = [
   },
   {
     id: 'divided',
-    index: 9,
+    index: 10,
     era: 'kingdom',
-    date: '997 B.C.E.',
+    date: '997 – 607 B.C.E.',
     shortDate: '997 B.C.E.',
-    title: 'The Divided Kingdom & Prophets',
-    subtitle: 'Ten-Tribe Israel & Two-Tribe Judah (390 Years)',
+    title: 'Kings & Prophets of Divided Israel',
+    subtitle: 'Ten-Tribe Israel, Two-Tribe Judah & Bold Prophets',
     modelType: 'divided',
+    mapChapter: 'divided',
+    focusYear: -746,
     scriptures: ['1 Kings 12:16–20', '2 Kings 17:21', 'Ezekiel 4:1–6'],
     summary:
-      'After Solomon’s death in 997 B.C.E., the nation splits into the northern ten-tribe kingdom of Israel and the southern Davidic kingdom of Judah. Throughout the turbulent 390-year period down to 607 B.C.E., Jehovah dispatches bold prophets—Elijah, Elisha, Isaiah, Micah, Hosea, and Jeremiah—calling the people back to pure worship.',
+      'After Solomon’s death in 997 B.C.E., Israel splits into the northern 10-tribe kingdom (19 kings down to 740 B.C.E.) and the southern Davidic kingdom of Judah (20 rulers down to 607 B.C.E.). Throughout these 390 years, Jehovah dispatches courageous prophets—Elijah, Elisha, Amos, Hosea, Isaiah, Micah, and Jeremiah—overlapping the kings’ reigns.',
     highlights: [
-      'Northern kingdom of Israel falls to Assyria in 740 B.C.E. after persistent idolatry.',
-      'Faithful Judean kings Hezekiah and Josiah lead sweeping spiritual reforms.',
-      'Prophets record vivid Messianic promises and warnings of coming exile.',
+      'Northern Israel falls to Assyria in 740 B.C.E. after persistent golden-calf and Baal worship.',
+      'Faithful Judean kings Asa, Jehoshaphat, Hezekiah, and Josiah champion pure worship.',
+      'Open the Overlap Map to inspect every king and prophet who lived at the same time.',
     ],
     articles: [
       {
-        title: 'Measuring Events in the Stream of Time (si pp. 284–298)',
-        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1101990130',
+        title: 'Chart A6-A: Prophets and Kings of Judah and Israel (Part 1)',
+        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1001070206',
+      },
+      {
+        title: 'Chart A6-B: Prophets and Kings of Judah and Israel (Part 2)',
+        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1001070215',
       },
       {
         title: 'Chronology — Insight on the Scriptures (it-1)',
@@ -347,20 +399,22 @@ export const EVENTS = [
   },
   {
     id: 'exile',
-    index: 10,
+    index: 11,
     era: 'prophecy',
     date: '607 B.C.E.',
     shortDate: '607 B.C.E.',
     title: 'Jerusalem Destroyed & 70-Year Exile',
     subtitle: 'Babylon’s Conquest & Start of the “Seven Times”',
     modelType: 'exile',
+    mapChapter: 'exile',
+    focusYear: -607,
     scriptures: ['2 Kings 25:8–10, 25, 26', 'Jeremiah 25:11, 12', 'Luke 21:24'],
     summary:
       'After decades of unfaithfulness, Nebuchadnezzar’s Babylonian armies breach Jerusalem, burn Solomon’s temple, and dethrone Zedekiah in 607 B.C.E. By autumn, Judah lies completely desolate for the foretold 70 years—also marking the start of the “appointed times of the nations” (2,520 years).',
     highlights: [
       'Interrupts Davidic earthly kingship until “the one who has the legal right” comes (Ezek. 21:27).',
       'Fulfills Jeremiah’s prophecy of 70 years of complete desolation (607–537 B.C.E.).',
-      'Prophets Daniel and Ezekiel serve faithfully during the Babylonian exile.',
+      'Jeremiah in Judah, Daniel in Babylon’s court, and Ezekiel among exiles served simultaneously.',
     ],
     articles: [
       {
@@ -375,20 +429,22 @@ export const EVENTS = [
   },
   {
     id: 'cyrus',
-    index: 11,
+    index: 12,
     era: 'prophecy',
     date: '539–537 B.C.E.',
     shortDate: '539 B.C.E.',
     title: 'Fall of Babylon & Return of Exiles',
     subtitle: 'Pivotal Date of Bible Chronology — Cyrus’ Decree',
     modelType: 'cyrus',
+    mapChapter: 'exile',
+    focusYear: -537,
     scriptures: ['Isaiah 44:28–45:1', 'Daniel 5:30, 31', 'Ezra 1:1–4; 3:1'],
     summary:
       'On October 5/6, 539 B.C.E.—a firmly established pivotal date uniting secular and Bible chronology—Medo-Persian forces under Cyrus the Great divert the Euphrates and conquer Babylon overnight, just as Isaiah foretold two centuries earlier. Cyrus issues his decree freeing the Jews, who restore pure worship in Jerusalem by autumn 537 B.C.E.',
     highlights: [
       '539 B.C.E. serves as the chronological anchor for calculating dates back to Adam.',
-      'Exact end of the 70-year desolation in Tishri (autumn) 537 B.C.E.',
-      'Zerubbabel and Joshua lead the remnant to rebuild the altar and second temple (completed 515 B.C.E.).',
+      'Exact end of the 70-year desolation in Tishri (autumn) 537 B.C.E., witnessed by aged Daniel.',
+      'Prophets Haggai and Zechariah (520–518 B.C.E.) stir the people to finish the rebuilt temple (515 B.C.E.).',
     ],
     articles: [
       {
@@ -403,18 +459,20 @@ export const EVENTS = [
   },
   {
     id: 'seventyWeeks',
-    index: 12,
+    index: 13,
     era: 'prophecy',
     date: '455 B.C.E.',
     shortDate: '455 B.C.E.',
     title: 'Jerusalem Rebuilt & 70 Weeks Begin',
     subtitle: 'Daniel’s Exact Countdown to the Messiah',
     modelType: 'seventyWeeks',
+    mapChapter: 'exile',
+    focusYear: -455,
     scriptures: ['Nehemiah 2:1–8', 'Daniel 9:24–27', 'Malachi 3:1'],
     summary:
       'In the 20th year of Persian King Artaxerxes (455 B.C.E.), Nehemiah receives royal authorization to restore and rebuild Jerusalem’s walls. This “going forth of the word” launches Daniel’s prophecy of 69 weeks of years (483 years), pinpointing the exact year 29 C.E. for the appearance of “Messiah the Leader.”',
     highlights: [
-      'Jerusalem’s walls are reconstructed in just 52 days despite fierce opposition.',
+      'Jerusalem’s walls are reconstructed in just 52 days alongside scribe Ezra.',
       '455 B.C.E. + 483 years (with no zero year) leads precisely to autumn 29 C.E.',
       'Soon after 443 B.C.E., Malachi completes the inspired Hebrew Scriptures.',
     ],
@@ -431,7 +489,7 @@ export const EVENTS = [
   },
   {
     id: 'jesusMinistry',
-    index: 13,
+    index: 14,
     era: 'christ',
     date: 'c. 2 B.C.E. – 29 C.E.',
     shortDate: '29 C.E.',
@@ -459,7 +517,7 @@ export const EVENTS = [
   },
   {
     id: 'ransom',
-    index: 14,
+    index: 15,
     era: 'christ',
     date: 'Nisan 14–16, 33 C.E.',
     shortDate: '33 C.E.',
@@ -487,7 +545,7 @@ export const EVENTS = [
   },
   {
     id: 'pentecost',
-    index: 15,
+    index: 16,
     era: 'christ',
     date: '33–36 C.E.',
     shortDate: '33–36 C.E.',
@@ -515,7 +573,7 @@ export const EVENTS = [
   },
   {
     id: 'revelation',
-    index: 16,
+    index: 17,
     era: 'christ',
     date: '70 C.E. & c. 96 C.E.',
     shortDate: '70–96 C.E.',
@@ -543,7 +601,7 @@ export const EVENTS = [
   },
   {
     id: 'kingdom1914',
-    index: 17,
+    index: 18,
     era: 'lastdays',
     date: '1914 C.E.',
     shortDate: '1914 C.E.',
@@ -571,7 +629,7 @@ export const EVENTS = [
   },
   {
     id: 'tribulation',
-    index: 18,
+    index: 19,
     era: 'lastdays',
     date: 'Near Future',
     shortDate: 'Tribulation',
@@ -603,7 +661,7 @@ export const EVENTS = [
   },
   {
     id: 'armageddon',
-    index: 19,
+    index: 20,
     era: 'lastdays',
     date: 'Climax of the Great Tribulation',
     shortDate: 'Armageddon',
@@ -643,6 +701,26 @@ export const REFERENCE_GROUPS = [
         title: 'Charts Index (dx86-26) — Source Reference Page',
         meta: 'Watch Tower Publications Index 1986–2026',
         url: MASTER_INDEX_URL,
+      },
+      {
+        title: 'Chart A6-A: Prophets and Kings of Judah and Israel (Part 1)',
+        meta: 'New World Translation Study Edition (997–777 B.C.E.)',
+        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1001070206',
+      },
+      {
+        title: 'Chart A6-B: Prophets and Kings of Judah and Israel (Part 2)',
+        meta: 'New World Translation Study Edition (777–607 B.C.E.)',
+        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1001070215',
+      },
+      {
+        title: 'Judge — The 12 Judges & Saviors of Israel',
+        meta: 'Insight on the Scriptures, Vol. 2 (it-2 p. 134)',
+        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1200002545',
+      },
+      {
+        title: 'Life-Span — Lengths of Life of the Patriarchs',
+        meta: 'Watchtower Online Library Chart (Adam to Abraham)',
+        url: 'https://wol.jw.org/en/wol/d/r1/lp-e/1200012683',
       },
       {
         title: 'Study Number 3 — Measuring Events in the Stream of Time',

@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Stream of Time — 3D Bible Timeline from Creation to Armageddon</title>
+  <title>Stream of Time — 3D Bible Timeline &amp; Kings, Prophets &amp; Judges Map</title>
   <meta
     name="description"
-    content="Explore an interactive 3D model timeline of major Bible events from Creation to Armageddon, complete with chronology dates, scripture references, and Watchtower Online Library (wol.jw.org) study links."
+    content="Explore an interactive 3D model timeline of major Bible events from Creation to Armageddon, plus a synchronized overlap map of Patriarchs, Judges, Kings of Judah &amp; Israel, and Prophets with Watchtower Online Library (wol.jw.org) study links."
   />
   <meta name="theme-color" content="#0e1014" />
   <link
@@ -36,31 +36,44 @@
   </script>
 </head>
 <body>
-  <!-- Full-Viewport Interactive 3D Canvas -->
-  <main id="viewport" aria-label="Interactive 3D Bible Timeline">
-    <div id="canvas-container" role="region" aria-label="3D Timeline Exhibit Canvas"></div>
-
-    <!-- WebGL Fallback Notice (hidden when WebGL succeeds) -->
-    <div id="webgl-fallback" class="fallback-notice" hidden>
-      <h2>3D View Unavailable</h2>
-      <p>Your browser or device does not currently have WebGL enabled. You can still browse all 20 milestones and Watchtower Online Library reference articles below.</p>
-    </div>
-
-    <!-- Subtle Floating 3D Label Tag over Active Exhibit (Overview mode) -->
-    <div id="hover-tooltip" class="hover-tooltip" aria-hidden="true"></div>
-  </main>
-
-  <!-- Top Minimal Navigation Header -->
+  <!-- ========================================================================
+       Top Header Bar with Primary Mode Switcher (3D Timeline | Who Was Alive)
+       ======================================================================== -->
   <header class="top-bar" role="banner">
     <div class="brand">
       <h1 class="brand-title">Stream of Time</h1>
-      <p class="brand-sub">Creation to Armageddon · 3D Chronology</p>
+      <p class="brand-sub">Creation to Armageddon · 3D &amp; Contemporaries</p>
     </div>
+
+    <!-- Primary View Mode Segmented Switcher -->
+    <nav class="mode-switch" role="tablist" aria-label="Primary view mode">
+      <button
+        id="tab-mode-3d"
+        class="mode-btn active"
+        type="button"
+        role="tab"
+        aria-selected="true"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5zm0 20V12m0 0l9-5m-9 5L3 7"/></svg>
+        <span>3D Timeline</span>
+      </button>
+      <button
+        id="tab-mode-map"
+        class="mode-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h10M7 12h14M5 18h11M17 6h4M3 12h1"/></svg>
+        <span class="mode-label-full">Kings, Judges &amp; Lifespans</span>
+        <span class="mode-label-short">Who Lived When</span>
+      </button>
+    </nav>
 
     <div class="top-actions" role="toolbar" aria-label="Timeline controls">
       <button
         id="btn-view-mode"
-        class="action-btn"
+        class="action-btn only-3d"
         type="button"
         title="Switch between Exhibit Close-Up and 3D Stream Overview"
         aria-pressed="false"
@@ -71,7 +84,7 @@
 
       <button
         id="btn-tour"
-        class="action-btn"
+        class="action-btn only-3d"
         type="button"
         title="Play or pause guided 3D journey"
         aria-pressed="false"
@@ -83,12 +96,12 @@
 
       <button
         id="btn-open-index"
-        class="action-btn"
+        class="action-btn only-3d"
         type="button"
-        title="Browse all 20 timeline milestones"
+        title="Search and jump to any milestone"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-        <span class="btn-label">Milestones</span>
+        <span class="btn-label">All 21</span>
       </button>
 
       <button
@@ -103,111 +116,230 @@
     </div>
   </header>
 
-  <!-- Subtle 3D Interaction Hint -->
-  <div id="gesture-hint" class="gesture-hint" aria-live="polite">
-    <span>Drag to rotate 3D model · Pinch or scroll to zoom</span>
-  </div>
+  <!-- ========================================================================
+       VIEW 1: Interactive 3D Sculpted Timeline
+       ======================================================================== -->
+  <section id="view-3d" class="view-3d" aria-label="Interactive 3D Bible Timeline">
+    <main id="viewport">
+      <div id="canvas-container" role="region" aria-label="3D Timeline Exhibit Canvas"></div>
 
-  <!-- Active Event Editorial Panel (Right Drawer on Desktop / Expandable Bottom Sheet on Mobile) -->
-  <aside id="detail-panel" class="detail-panel" aria-label="Selected milestone details">
-    <!-- Mobile Sheet Grab Handle -->
+      <div id="webgl-fallback" class="fallback-notice" hidden>
+        <h2>3D View Unavailable</h2>
+        <p>Your browser or device does not currently have WebGL enabled. You can still browse all 21 milestones, the Kings/Prophets/Judges Overlap Map, and Watchtower Online Library reference articles.</p>
+      </div>
+
+      <div id="hover-tooltip" class="hover-tooltip" aria-hidden="true"></div>
+    </main>
+
+    <!-- Floating On-Canvas Quick Step Arrows for Effortless Navigation -->
     <button
-      id="sheet-handle-btn"
-      class="sheet-handle-btn"
+      id="stage-prev"
+      class="stage-arrow stage-arrow-left"
       type="button"
-      aria-expanded="false"
-      aria-controls="detail-body"
-      aria-label="Expand or collapse event details"
+      aria-label="Previous milestone"
+      title="Previous milestone (Left Arrow)"
     >
-      <span class="sheet-pill" aria-hidden="true"></span>
-      <span class="sheet-toggle-text" id="sheet-toggle-text">Details &amp; Reference Links</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <button
+      id="stage-next"
+      class="stage-arrow stage-arrow-right"
+      type="button"
+      aria-label="Next milestone"
+      title="Next milestone (Right Arrow)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
     </button>
 
-    <div class="detail-header">
-      <div class="detail-meta-row">
-        <span class="era-chip">
-          <span class="era-dot" id="detail-era-dot"></span>
-          <span id="detail-era-name">Creation &amp; Eden</span>
-        </span>
-        <span class="step-counter" id="detail-step-counter">01 / 20</span>
-      </div>
-      <div class="detail-date" id="detail-date">Before 4026 B.C.E.</div>
-      <h2 class="detail-title" id="detail-title">Creation of the Heavens &amp; Earth</h2>
-      <p class="detail-subtitle" id="detail-subtitle">Six Creative Periods Preparing Earth for Life</p>
+    <!-- Ephemeral 3D Interaction Hint -->
+    <div id="gesture-hint" class="gesture-hint" aria-live="polite">
+      <span>Drag to rotate 3D model · Use side arrows or cards below to move</span>
     </div>
 
-    <div id="detail-body" class="detail-body">
-      <p class="detail-summary" id="detail-summary"></p>
-
-      <div class="detail-section">
-        <h3 class="section-label">Key Chronological Points</h3>
-        <ul class="highlights-list" id="detail-highlights"></ul>
-      </div>
-
-      <div class="detail-section">
-        <h3 class="section-label">Scriptures</h3>
-        <div class="scripture-tags" id="detail-scriptures"></div>
-      </div>
-
-      <div class="detail-section">
-        <h3 class="section-label">Watchtower Online Library References</h3>
-        <div class="article-links" id="detail-articles"></div>
-      </div>
-    </div>
-  </aside>
-
-  <!-- Bottom Timeline Scrubber & Era Navigation Dock -->
-  <nav id="timeline-dock" class="timeline-dock" aria-label="Chronological navigation">
-    <!-- Era Quick-Jump Strip -->
-    <div id="era-strip" class="era-strip" role="tablist" aria-label="Biblical eras"></div>
-
-    <!-- Scrubber & Prev/Next Controls -->
-    <div class="dock-controls">
-      <button id="btn-prev" class="nav-arrow" type="button" aria-label="Previous milestone" title="Previous milestone (Left Arrow)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    <!-- Active Event Editorial Panel (Right Drawer on Desktop / Expandable Bottom Sheet on Mobile) -->
+    <aside id="detail-panel" class="detail-panel" aria-label="Selected milestone details">
+      <button
+        id="sheet-handle-btn"
+        class="sheet-handle-btn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="detail-body"
+        aria-label="Expand or collapse event details"
+      >
+        <span class="sheet-pill" aria-hidden="true"></span>
+        <span class="sheet-toggle-text" id="sheet-toggle-text">Tap for Notes, People &amp; Links</span>
       </button>
 
-      <div class="scrubber-wrap">
-        <div id="scrubber-track" class="scrubber-track" role="slider" tabindex="0" aria-label="Timeline position" aria-valuemin="1" aria-valuemax="20" aria-valuenow="1">
-          <div id="scrubber-fill" class="scrubber-fill"></div>
-          <div id="scrubber-ticks" class="scrubber-ticks"></div>
+      <div class="detail-header">
+        <div class="detail-meta-row">
+          <span class="era-chip">
+            <span class="era-dot" id="detail-era-dot"></span>
+            <span id="detail-era-name">Creation &amp; Eden</span>
+          </span>
+          <span class="step-counter" id="detail-step-counter">01 / 21</span>
         </div>
-        <div class="scrubber-labels">
-          <span>Creation</span>
-          <span id="scrubber-active-label" class="scrubber-active-label">Beginning</span>
-          <span>Armageddon</span>
+        <div class="detail-date" id="detail-date">Before 4026 B.C.E.</div>
+        <h2 class="detail-title" id="detail-title">Creation of the Heavens &amp; Earth</h2>
+        <p class="detail-subtitle" id="detail-subtitle">Six Creative Periods Preparing Earth for Life</p>
+      </div>
+
+      <div id="detail-body" class="detail-body">
+        <p class="detail-summary" id="detail-summary"></p>
+
+        <!-- Synchronized "Who Was Alive Around This Time" Preview Strip -->
+        <div id="detail-alive-section" class="detail-section" hidden>
+          <div class="section-label-row">
+            <h3 class="section-label">Alive / Serving Around This Time</h3>
+            <button id="btn-detail-open-map" class="inline-map-btn" type="button">
+              Overlap Map →
+            </button>
+          </div>
+          <div class="alive-mini-chips" id="detail-alive-chips"></div>
+        </div>
+
+        <div class="detail-section">
+          <h3 class="section-label">Key Chronological Points</h3>
+          <ul class="highlights-list" id="detail-highlights"></ul>
+        </div>
+
+        <div class="detail-section">
+          <h3 class="section-label">Scriptures</h3>
+          <div class="scripture-tags" id="detail-scriptures"></div>
+        </div>
+
+        <div class="detail-section">
+          <h3 class="section-label">Watchtower Online Library References</h3>
+          <div class="article-links" id="detail-articles"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bottom Easy-Navigation Dock: Era Quick-Jump + Scrollable Milestone Cards -->
+    <nav id="timeline-dock" class="timeline-dock" aria-label="Chronological navigation">
+      <div class="dock-top-row">
+        <div id="era-strip" class="era-strip" role="tablist" aria-label="Biblical eras"></div>
+        <div class="dock-progress-wrap" aria-hidden="true">
+          <div id="dock-progress-fill" class="dock-progress-fill"></div>
         </div>
       </div>
 
-      <button id="btn-next" class="nav-arrow" type="button" aria-label="Next milestone" title="Next milestone (Right Arrow)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-      </button>
-    </div>
-  </nav>
+      <div class="dock-controls">
+        <button id="btn-prev" class="nav-arrow" type="button" aria-label="Previous milestone" title="Previous milestone">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
 
-  <!-- Milestones Quick-Jump Modal Drawer -->
+        <!-- Swipeable / Clickable Horizontal Milestone Filmstrip -->
+        <div id="milestone-strip" class="milestone-strip" role="listbox" aria-label="Timeline milestones"></div>
+
+        <button id="btn-next" class="nav-arrow" type="button" aria-label="Next milestone" title="Next milestone">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+    </nav>
+  </section>
+
+  <!-- ========================================================================
+       VIEW 2: Synchronized Overlap Map — Patriarchs, Judges, Kings & Prophets
+       ======================================================================== -->
+  <section id="map-view" class="map-view" hidden aria-label="Who Was Alive When — Chronology Overlap Map">
+    <div class="map-shell">
+      <!-- Top Controls: Chapter Tabs + Person Search -->
+      <div class="map-toolbar">
+        <div id="map-chapter-tabs" class="map-chapter-tabs" role="tablist" aria-label="Historical periods"></div>
+
+        <div class="map-search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            id="map-search-input"
+            class="map-search-input"
+            type="search"
+            placeholder="Find person (e.g. Elijah, Hezekiah, Gideon, Shem)…"
+            autocomplete="off"
+            aria-label="Search biblical figures"
+          />
+          <div id="map-search-results" class="map-search-results" hidden></div>
+        </div>
+      </div>
+
+      <!-- Interactive Year Scrubber + Marker Jumps + Faithfulness Legend -->
+      <div class="map-scrubber-bar">
+        <div class="map-year-group">
+          <span class="map-year-label">Inspect Year</span>
+          <strong id="map-year-readout" class="map-year-readout">746 B.C.E.</strong>
+        </div>
+
+        <input
+          id="map-year-slider"
+          class="map-year-slider"
+          type="range"
+          min="-1005"
+          max="-600"
+          value="-746"
+          aria-label="Sweep year to see who was alive"
+        />
+
+        <div id="map-marker-pills" class="map-marker-pills"></div>
+      </div>
+
+      <!-- Context Note + Faithfulness Legend + Source Link -->
+      <div class="map-info-strip">
+        <p id="map-chapter-note" class="map-chapter-note"></p>
+        <div class="map-info-right">
+          <span class="legend-item"><i class="legend-dot good"></i>Faithful</span>
+          <span class="legend-item"><i class="legend-dot mixed"></i>Mixed</span>
+          <span class="legend-item"><i class="legend-dot bad"></i>Unfaithful</span>
+          <a id="map-chapter-ref" class="map-ref-pill" href="#" target="_blank" rel="noopener noreferrer">
+            WOL Chart ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- Horizontally Scrollable Swimlane Chart -->
+      <div id="map-chart-scroll" class="map-chart-scroll">
+        <div id="map-chart-canvas" class="map-chart-canvas"></div>
+      </div>
+
+      <!-- Live Inspector Panel: Alive in [Year] OR Selected Person's Contemporaries -->
+      <div id="map-inspector" class="map-inspector" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       Modals: Searchable Milestones Index & Full Reference Library
+       ======================================================================== -->
   <div id="modal-index" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-index-title">
     <div class="modal-panel">
       <div class="modal-header">
         <div>
-          <h2 id="modal-index-title" class="modal-title">All 20 Milestones</h2>
-          <p class="modal-sub">Select any event to glide directly to its 3D exhibit</p>
+          <h2 id="modal-index-title" class="modal-title">All 21 Milestones</h2>
+          <p class="modal-sub">Search or tap any event to glide directly to its 3D exhibit</p>
         </div>
         <button class="modal-close" type="button" data-close-modal="modal-index" aria-label="Close milestones list">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
+      <div class="modal-search-bar">
+        <input
+          id="index-search-input"
+          class="modal-search-input"
+          type="search"
+          placeholder="Filter milestones (e.g. Flood, Judges, Temple, 1914, Armageddon)…"
+          autocomplete="off"
+        />
+      </div>
       <div id="index-list" class="modal-scroll index-list"></div>
     </div>
   </div>
 
-  <!-- Full Reference Library Modal -->
   <div id="modal-refs" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-refs-title">
     <div class="modal-panel">
       <div class="modal-header">
         <div>
           <h2 id="modal-refs-title" class="modal-title">Reference Library</h2>
-          <p class="modal-sub">Direct study articles on Watchtower Online Library (wol.jw.org)</p>
+          <p class="modal-sub">Direct study articles &amp; charts on Watchtower Online Library (wol.jw.org)</p>
         </div>
         <button class="modal-close" type="button" data-close-modal="modal-refs" aria-label="Close reference library">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -222,7 +354,7 @@
     <div class="loader-inner">
       <div class="loader-ring"></div>
       <p class="loader-title">Stream of Time</p>
-      <p class="loader-sub">Sculpting 20 3D exhibits from Creation to Armageddon…</p>
+      <p class="loader-sub">Sculpting 21 3D exhibits &amp; mapping Patriarchs, Judges, Kings &amp; Prophets…</p>
     </div>
   </div>
 
