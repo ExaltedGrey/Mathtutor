@@ -243,7 +243,7 @@
        ======================================================================== -->
   <section id="map-view" class="map-view" hidden aria-label="Who Was Alive When — Chronology Overlap Map">
     <div class="map-shell">
-      <!-- Top Controls: Chapter Tabs + Person Search -->
+      <!-- Chapter Tabs & Person Search -->
       <div class="map-toolbar">
         <div id="map-chapter-tabs" class="map-chapter-tabs" role="tablist" aria-label="Historical periods"></div>
 
@@ -256,7 +256,7 @@
             id="map-search-input"
             class="map-search-input"
             type="search"
-            placeholder="Find person (e.g. Elijah, Hezekiah, Gideon, Shem)…"
+            placeholder="Find person (Elijah, Hezekiah, Gideon, Shem…)"
             autocomplete="off"
             aria-label="Search biblical figures"
           />
@@ -264,27 +264,29 @@
         </div>
       </div>
 
-      <!-- Interactive Year Scrubber + Marker Jumps + Faithfulness Legend -->
-      <div class="map-scrubber-bar">
-        <div class="map-year-group">
-          <span class="map-year-label">Inspect Year</span>
-          <strong id="map-year-readout" class="map-year-readout">746 B.C.E.</strong>
+      <!-- Sticky Compact Year Scrubber + Quick Marker Jumps -->
+      <div class="map-sticky-controls">
+        <div class="map-scrubber-bar">
+          <div class="map-year-group">
+            <span class="map-year-label">Year</span>
+            <strong id="map-year-readout" class="map-year-readout">746 B.C.E.</strong>
+          </div>
+
+          <input
+            id="map-year-slider"
+            class="map-year-slider"
+            type="range"
+            min="-1005"
+            max="-600"
+            value="-746"
+            aria-label="Sweep year to see who was alive"
+          />
+
+          <div id="map-marker-pills" class="map-marker-pills"></div>
         </div>
-
-        <input
-          id="map-year-slider"
-          class="map-year-slider"
-          type="range"
-          min="-1005"
-          max="-600"
-          value="-746"
-          aria-label="Sweep year to see who was alive"
-        />
-
-        <div id="map-marker-pills" class="map-marker-pills"></div>
       </div>
 
-      <!-- Context Note + Faithfulness Legend + Source Link -->
+      <!-- Context Note + Legend + Source Chart Link -->
       <div class="map-info-strip">
         <p id="map-chapter-note" class="map-chapter-note"></p>
         <div class="map-info-right">
@@ -297,13 +299,30 @@
         </div>
       </div>
 
-      <!-- Horizontally Scrollable Swimlane Chart -->
-      <div id="map-chart-scroll" class="map-chart-scroll">
-        <div id="map-chart-canvas" class="map-chart-canvas"></div>
+      <!-- Immediate Live Snapshot / Selected Person Overlap Inspector -->
+      <div id="map-inspector" class="map-inspector" aria-live="polite"></div>
+
+      <!-- Filter & Layout Bar (Lane Filters + Visual List / Wide Chart Switch) -->
+      <div class="map-subbar">
+        <div id="map-lane-filters" class="map-lane-filters" role="group" aria-label="Filter by role"></div>
+
+        <div class="map-layout-toggle" role="group" aria-label="Chart layout">
+          <button id="btn-map-list" class="layout-btn active" type="button" aria-pressed="true">
+            Timeline List
+          </button>
+          <button id="btn-map-chart" class="layout-btn" type="button" aria-pressed="false">
+            Wide Chart
+          </button>
+        </div>
       </div>
 
-      <!-- Live Inspector Panel: Alive in [Year] OR Selected Person's Contemporaries -->
-      <div id="map-inspector" class="map-inspector" aria-live="polite"></div>
+      <!-- Mode A (Mobile Default): Zero-Truncation Chronological Visual Overlap List -->
+      <div id="map-visual-list" class="map-visual-list"></div>
+
+      <!-- Mode B (Desktop Wide Chart): Horizontally Scrollable Synchronized Swimlane Chart -->
+      <div id="map-chart-scroll" class="map-chart-scroll" hidden>
+        <div id="map-chart-canvas" class="map-chart-canvas"></div>
+      </div>
     </div>
   </section>
 

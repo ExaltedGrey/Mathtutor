@@ -8,9 +8,7 @@ import {
 } from './people.js';
 
 /**
- * Packs intervals onto minimum non-overlapping horizontal sub-rows
- * so sequential reigns (like Kings of Judah / Israel) form clean continuous tracks,
- * while overlapping lifespans (like Patriarchs or Prophets) stack gracefully.
+ * Packs intervals onto minimum non-overlapping horizontal sub-rows for the Wide Chart view.
  */
 function packIntoRows(items, minGapYears = 0.25) {
   const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
@@ -39,6 +37,9 @@ export class TimelineMapController {
     this.activeChapterId = 'divided';
     this.activeYear = -746;
     this.selectedPersonId = null;
+    this.activeLaneFilter = 'all';
+    // Default to the zero-truncation Vertical Visual List on mobile/tablet, Wide Chart on desktop
+    this.layoutMode = window.innerWidth <= 900 ? 'list' : 'chart';
 
     this.dom = {
       root: document.getElementById('map-view'),
@@ -50,9 +51,13 @@ export class TimelineMapController {
       yearSlider: document.getElementById('map-year-slider'),
       yearReadout: document.getElementById('map-year-readout'),
       markerPills: document.getElementById('map-marker-pills'),
+      inspector: document.getElementById('map-inspector'),
+      laneFilters: document.getElementById('map-lane-filters'),
+      btnList: document.getElementById('btn-map-list'),
+      btnChart: document.getElementById('btn-map-chart'),
+      visualList: document.getElementById('map-visual-list'),
       chartScroll: document.getElementById('map-chart-scroll'),
       chartCanvas: document.getElementById('map-chart-canvas'),
-      inspector: document.getElementById('map-inspector'),
     };
 
     this.init();
@@ -61,6 +66,7 @@ export class TimelineMapController {
   init() {
     this.renderChapterTabs();
     this.bindEvents();
+    this.applyLayoutMode(this.layoutMode, false);
     this.selectChapter(this.activeChapterId, this.activeYear);
   }
 
@@ -85,6 +91,7 @@ export class TimelineMapController {
       btn.textContent = ch.label;
       btn.addEventListener('click', () => {
         this.selectedPersonId = null;
+        this.activeLaneFilter = 'all';
         this.selectChapter(ch.id, ch.defaultYear);
       });
       this.dom.chapterTabs.appendChild(btn);
@@ -98,7 +105,11 @@ export class TimelineMapController {
       this.setYear(Number(e.target.value), false);
     });
 
-    // Search input across all 75+ biblical figures
+    // Layout mode switcher (Timeline List vs Wide Chart)
+    this.dom.btnList.addEventListener('click', () => this.applyLayoutMode('list', true));
+    this.dom.btnChart.addEventListener('click', () => this.applyLayoutMode('chart', true));
+
+    // Search input across all biblical figures
     this.dom.searchInput.addEventListener('input', (e) => {
       const q = e.target.value.trim().toLowerCase();
       if (!q) {
@@ -148,22 +159,45 @@ export class TimelineMapController {
     });
   }
 
+  applyLayoutMode(mode, reRender = true) {
+    this.layoutMode = mode;
+    const isList = mode === 'list';
+
+    this.dom.btnList.classList.toggle('active', isList);
+    this.dom.btnList.setAttribute('aria-pressed', String(isList));
+    this.dom.btnChart.classList.toggle('active', !isList);
+    this.dom.btnChart.setAttribute('aria-pressed', String(!isList));
+
+    this.dom.visualList.hidden = !isList;
+    this.dom.chartScroll.hidden = isList;
+
+    if (reRender) {
+      if (isList) {
+        this.renderVisualList();
+      } else {
+        this.renderWideChart();
+      }
+      this.updateHighlightsAndInspector(!isList);
+    }
+  }
+
   selectChapter(chapterId, targetYear = null, keepSelection = false) {
     this.activeChapterId = chapterId;
     const ch = this.chapter;
     if (!keepSelection) this.selectedPersonId = null;
 
-    // Update chapter tab states
+    if (this.activeLaneFilter !== 'all' && !ch.lanes.includes(this.activeLaneFilter)) {
+      this.activeLaneFilter = 'all';
+    }
+
     this.dom.chapterTabs.querySelectorAll('.map-tab-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.chapter === chapterId);
     });
 
-    // Update chapter context & reference link
     this.dom.chapterNote.textContent = ch.note;
     this.dom.chapterRefLink.textContent = ch.refTitle;
     this.dom.chapterRefLink.href = ch.refUrl;
 
-    // Configure Year Slider
     this.dom.yearSlider.min = String(ch.startYear);
     this.dom.yearSlider.max = String(ch.endYear);
     this.dom.yearSlider.step = String(ch.step || 1);
@@ -175,7 +209,7 @@ export class TimelineMapController {
     this.activeYear = clampedYear;
     this.dom.yearSlider.value = String(clampedYear);
 
-    // Render Marker Quick-Jump Pills
+    // Quick Marker Jump Pills
     this.dom.markerPills.innerHTML = ch.markers
       .map(
         (m) => `
@@ -191,18 +225,60 @@ export class TimelineMapController {
       });
     });
 
-    this.renderChart();
+    this.renderLaneFilters();
+    this.renderVisualList();
+    this.renderWideChart();
     this.updateHighlightsAndInspector(true);
   }
 
-  /**
-   * Jump directly to a specific biblical person (switching chapter if needed)
-   */
+  renderLaneFilters() {
+    const ch = this.chapter;
+    const people = this.chapterPeople;
+
+    const pills = [
+      { id: 'all', label: `All (${people.length})`, color: null },
+      ...ch.lanes.map((laneId) => {
+        const meta = LANE_META[laneId];
+        const cnt = people.filter((p) => p.lane === laneId).length;
+        const shortLabel = meta.label
+          .replace(' & Early Leaders', '')
+          .replace(' & Saviors of Israel', '')
+          .replace('Kings of ', '')
+          .replace(' & Spokesmen', '');
+        return { id: laneId, label: `${shortLabel} (${cnt})`, color: meta.color };
+      }),
+    ];
+
+    this.dom.laneFilters.innerHTML = pills
+      .map(
+        (pill) => `
+        <button
+          type="button"
+          class="lane-filter-btn ${this.activeLaneFilter === pill.id ? 'active' : ''}"
+          data-lane-filter="${pill.id}"
+        >
+          ${pill.color ? `<span class="era-dot" style="background:${pill.color}"></span>` : ''}
+          <span>${pill.label}</span>
+        </button>
+      `
+      )
+      .join('');
+
+    this.dom.laneFilters.querySelectorAll('.lane-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.activeLaneFilter = btn.dataset.laneFilter;
+        this.renderLaneFilters();
+        this.renderVisualList();
+        this.renderWideChart();
+        this.updateHighlightsAndInspector(false);
+      });
+    });
+  }
+
   focusPerson(personId) {
     const person = PEOPLE.find((p) => p.id === personId);
     if (!person) return;
 
-    // Find best matching chapter for this person
     let targetChapter = MAP_CHAPTERS.find(
       (c) =>
         c.lanes.includes(person.lane) &&
@@ -219,11 +295,23 @@ export class TimelineMapController {
     this.selectedPersonId = person.id;
 
     if (targetChapter && targetChapter.id !== this.activeChapterId) {
+      this.activeLaneFilter = 'all';
       this.selectChapter(targetChapter.id, midYear, true);
     } else {
+      if (this.activeLaneFilter !== 'all' && this.activeLaneFilter !== person.lane) {
+        this.activeLaneFilter = 'all';
+        this.renderLaneFilters();
+        this.renderVisualList();
+        this.renderWideChart();
+      }
       this.activeYear = Math.max(this.chapter.startYear, Math.min(this.chapter.endYear, midYear));
       this.dom.yearSlider.value = String(this.activeYear);
       this.updateHighlightsAndInspector(true);
+    }
+
+    // Bring inspector into comfortable view on mobile when tapping a person
+    if (window.innerWidth <= 860 && this.dom.root) {
+      this.dom.root.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
@@ -240,17 +328,94 @@ export class TimelineMapController {
     return Math.max(0, Math.min(100, ((year - ch.startYear) / span) * 100));
   }
 
-  renderChart() {
+  /* ========================================================================
+     MODE A: Mobile-First Zero-Truncation Chronological Visual Overlap List
+     ======================================================================== */
+  renderVisualList() {
+    const ch = this.chapter;
+    let people = this.chapterPeople;
+    if (this.activeLaneFilter !== 'all') {
+      people = people.filter((p) => p.lane === this.activeLaneFilter);
+    }
+
+    // Sort chronologically (earliest start first; longer spans first on ties)
+    const sorted = [...people].sort((a, b) => a.start - b.start || b.end - a.end);
+
+    const midYear = Math.round((ch.startYear + ch.endYear) / 2);
+
+    const rowsHtml = sorted
+      .map((p) => {
+        const lane = LANE_META[p.lane];
+        const left = this.yearToPct(Math.max(p.start, ch.startYear));
+        const right = this.yearToPct(Math.min(p.end, ch.endYear));
+        const rawWidth = right - left;
+        const width = Math.max(rawWidth, 1.8);
+        const ratingClass = p.rating ? `rating-${p.rating}` : '';
+        const shortRole = p.role.split('·')[0].trim();
+
+        return `
+          <button
+            type="button"
+            class="vlist-row ${ratingClass}"
+            data-person-id="${p.id}"
+            style="--lane-color:${lane.color};"
+          >
+            <div class="vlist-row-top">
+              <div class="vlist-identity">
+                <span class="vlist-rating-dot" aria-hidden="true"></span>
+                <span class="vlist-name">${p.name}</span>
+                <span class="vlist-role-pill">${shortRole}</span>
+              </div>
+              <span class="vlist-dates">${p.spanText.split('(')[0].trim()}</span>
+            </div>
+
+            <div class="vlist-track" aria-hidden="true">
+              <span class="vlist-overlap-band"></span>
+              <span
+                class="vlist-bar ${rawWidth < 1.5 ? 'is-point' : ''}"
+                style="left:${left}%; width:${width}%;"
+              ></span>
+              <span class="vlist-year-needle"></span>
+            </div>
+          </button>
+        `;
+      })
+      .join('');
+
+    this.dom.visualList.innerHTML = `
+      <div class="vlist-scale-header" aria-hidden="true">
+        <span>${formatYear(ch.startYear)}</span>
+        <span>${formatYear(midYear)}</span>
+        <span>${formatYear(ch.endYear)}</span>
+      </div>
+      <div class="vlist-rows">${rowsHtml}</div>
+    `;
+
+    this.dom.visualList.querySelectorAll('.vlist-row').forEach((row) => {
+      row.addEventListener('click', () => {
+        const pid = row.dataset.personId;
+        if (this.selectedPersonId === pid) {
+          this.selectedPersonId = null;
+          this.updateHighlightsAndInspector(false);
+        } else {
+          this.focusPerson(pid);
+        }
+      });
+    });
+  }
+
+  /* ========================================================================
+     MODE B: Wide Desktop Synchronized Swimlane Chart (with Sticky Labels!)
+     ======================================================================== */
+  renderWideChart() {
     const ch = this.chapter;
     const people = this.chapterPeople;
     const span = ch.endYear - ch.startYear;
 
-    // Give denser chapters (like 39 kings & 16 prophets across 390 yrs) extra horizontal breathing room
     const canvasMinWidth =
       ch.id === 'divided' ? 1950 : ch.id === 'judges' ? 1450 : ch.id === 'exile' ? 1250 : 1150;
     this.dom.chartCanvas.style.minWidth = `${canvasMinWidth}px`;
 
-    // Generate clean century / half-century axis ticks
     const tickStep = span > 1500 ? 500 : span > 420 ? 100 : span > 250 ? 25 : 20;
     const firstTick = Math.ceil(ch.startYear / tickStep) * tickStep;
     const ticks = [];
@@ -258,7 +423,6 @@ export class TimelineMapController {
       ticks.push(y);
     }
 
-    // Build HTML for axis + swimlanes + vertical hairline cursor
     let html = `
       <div class="map-axis-row">
         ${ticks
@@ -283,14 +447,14 @@ export class TimelineMapController {
       </div>
     `;
 
-    // Render each swimlane in chapter
-    ch.lanes.forEach((laneId) => {
+    const visibleLanes =
+      this.activeLaneFilter === 'all' ? ch.lanes : ch.lanes.filter((l) => l === this.activeLaneFilter);
+
+    visibleLanes.forEach((laneId) => {
       const meta = LANE_META[laneId];
       const lanePeople = people.filter((p) => p.lane === laneId);
       if (lanePeople.length === 0) return;
 
-      // Patriarchs look clearest stacked 1-per-row to visualize the descending lifespan staircase.
-      // Kings & Judges pack with enough visual breathing room so short-reign labels don't collide.
       const minGapYears =
         laneId === 'judah_king' || laneId === 'israel_king'
           ? 12
@@ -320,7 +484,7 @@ export class TimelineMapController {
                     .map((p) => {
                       const left = this.yearToPct(Math.max(p.start, ch.startYear));
                       const right = this.yearToPct(Math.min(p.end, ch.endYear));
-                      const width = Math.max(right - left, 3.6);
+                      const width = Math.max(right - left, 4.2);
                       const ratingClass = p.rating ? `rating-${p.rating}` : '';
                       return `
                         <button
@@ -330,8 +494,10 @@ export class TimelineMapController {
                           style="left:${left}%; width:${width}%; --lane-color:${meta.color};"
                           title="${p.name} (${p.spanText})"
                         >
-                          <span class="bar-dot" aria-hidden="true"></span>
-                          <span class="bar-label">${p.name}</span>
+                          <span class="bar-sticky-inner">
+                            <span class="bar-dot" aria-hidden="true"></span>
+                            <span class="bar-label">${p.name}</span>
+                          </span>
                         </button>
                       `;
                     })
@@ -347,7 +513,6 @@ export class TimelineMapController {
 
     this.dom.chartCanvas.innerHTML = html;
 
-    // Bind bar clicks
     this.dom.chartCanvas.querySelectorAll('.person-bar').forEach((bar) => {
       bar.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -361,30 +526,73 @@ export class TimelineMapController {
       });
     });
 
-    // Click anywhere on background chart track to scrub Year Hairline immediately
-    this.dom.chartCanvas.addEventListener('click', (e) => {
+    this.dom.chartCanvas.onclick = (e) => {
       if (e.target.closest('.person-bar')) return;
       const rect = this.dom.chartCanvas.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
       const clickedYear = Math.round(ch.startYear + ratio * (ch.endYear - ch.startYear));
       this.selectedPersonId = null;
       this.setYear(clickedYear, false);
-    });
+    };
   }
 
-  updateHighlightsAndInspector(scrollToActive = false) {
+  /* ========================================================================
+     Synchronized Highlights (Both List & Wide Chart) + Live Inspector
+     ======================================================================== */
+  updateHighlightsAndInspector(scrollWideChart = false) {
     const ch = this.chapter;
     const pct = this.yearToPct(this.activeYear);
 
-    // Move Vertical Year Hairline
+    this.dom.yearReadout.textContent = formatYear(this.activeYear);
+
+    const selectedPerson = this.selectedPersonId
+      ? PEOPLE.find((p) => p.id === this.selectedPersonId)
+      : null;
+
+    const activeIds = new Set();
+    if (selectedPerson) {
+      activeIds.add(selectedPerson.id);
+      getContemporariesOf(selectedPerson).forEach((c) => activeIds.add(c.person.id));
+    } else {
+      getAliveInYear(this.activeYear, ch.lanes).forEach((p) => activeIds.add(p.id));
+    }
+
+    // 1. Update Visual List rows, Year Needle & Selected Person Overlap Band
+    const bandLeft = selectedPerson ? this.yearToPct(Math.max(selectedPerson.start, ch.startYear)) : 0;
+    const bandRight = selectedPerson ? this.yearToPct(Math.min(selectedPerson.end, ch.endYear)) : 0;
+    const bandWidth = Math.max(bandRight - bandLeft, 1.2);
+
+    this.dom.visualList.querySelectorAll('.vlist-row').forEach((row) => {
+      const pid = row.dataset.personId;
+      const isSelected = Boolean(selectedPerson && pid === selectedPerson.id);
+      const isActive = activeIds.has(pid);
+
+      row.classList.toggle('is-selected', isSelected);
+      row.classList.toggle('is-highlighted', isActive && !isSelected);
+      row.classList.toggle('is-dimmed', !isActive);
+
+      const needle = row.querySelector('.vlist-year-needle');
+      if (needle) needle.style.left = `${pct}%`;
+
+      const band = row.querySelector('.vlist-overlap-band');
+      if (band) {
+        if (selectedPerson) {
+          band.style.display = 'block';
+          band.style.left = `${bandLeft}%`;
+          band.style.width = `${bandWidth}%`;
+        } else {
+          band.style.display = 'none';
+        }
+      }
+    });
+
+    // 2. Update Wide Chart Cursor Line & Bars
     const cursorLine = document.getElementById('map-cursor-line');
     const cursorBadge = document.getElementById('map-cursor-badge');
     if (cursorLine) cursorLine.style.left = `${pct}%`;
     if (cursorBadge) cursorBadge.textContent = formatYear(this.activeYear);
-    this.dom.yearReadout.textContent = formatYear(this.activeYear);
 
-    // Scroll horizontally to keep active year centered on narrow/mobile screens
-    if (scrollToActive && this.dom.chartScroll) {
+    if (scrollWideChart && this.layoutMode === 'chart' && this.dom.chartScroll) {
       const canvasW = this.dom.chartCanvas.scrollWidth;
       const viewW = this.dom.chartScroll.clientWidth;
       const targetX = (pct / 100) * canvasW - viewW * 0.45;
@@ -394,24 +602,11 @@ export class TimelineMapController {
       });
     }
 
-    // Highlight bars either by selected person + their contemporaries, OR by activeYear intersection
-    const selectedPerson = this.selectedPersonId
-      ? PEOPLE.find((p) => p.id === this.selectedPersonId)
-      : null;
-
-    let activeIds = new Set();
-    if (selectedPerson) {
-      activeIds.add(selectedPerson.id);
-      getContemporariesOf(selectedPerson).forEach((c) => activeIds.add(c.person.id));
-    } else {
-      getAliveInYear(this.activeYear, ch.lanes).forEach((p) => activeIds.add(p.id));
-    }
-
     this.dom.chartCanvas.querySelectorAll('.person-bar').forEach((bar) => {
       const pid = bar.dataset.personId;
-      const isSelected = selectedPerson && pid === selectedPerson.id;
+      const isSelected = Boolean(selectedPerson && pid === selectedPerson.id);
       const isActive = activeIds.has(pid);
-      bar.classList.toggle('is-selected', Boolean(isSelected));
+      bar.classList.toggle('is-selected', isSelected);
       bar.classList.toggle('is-highlighted', isActive && !isSelected);
       bar.classList.toggle('is-dimmed', !isActive);
     });
@@ -447,8 +642,8 @@ export class TimelineMapController {
             <h3 class="insp-title">${selectedPerson.name}</h3>
             <div class="insp-span">${selectedPerson.spanText} · ${selectedPerson.scriptures}</div>
           </div>
-          <button type="button" class="insp-clear-btn" id="btn-insp-clear" title="Show everyone alive in ${formatYear(this.activeYear)}">
-            Show Year View
+          <button type="button" class="insp-clear-btn" id="btn-insp-clear">
+            ✕ Clear Selection
           </button>
         </div>
 
@@ -466,7 +661,7 @@ export class TimelineMapController {
         </div>
 
         <div class="insp-section-title">
-          Who Was Alive / Serving at the Same Time (${contemporaries.length})
+          Lived / Served at the Same Time as ${selectedPerson.name} (${contemporaries.length})
         </div>
         <div class="contemp-grid">
           ${
@@ -476,8 +671,10 @@ export class TimelineMapController {
                     const oLane = LANE_META[other.lane];
                     return `
                       <button type="button" class="contemp-chip" data-focus-person="${other.id}">
-                        <span class="era-dot" style="background:${oLane.color}"></span>
-                        <span class="contemp-name">${other.name}</span>
+                        <span class="contemp-top">
+                          <span class="era-dot" style="background:${oLane.color}"></span>
+                          <span class="contemp-name">${other.name}</span>
+                        </span>
                         <span class="contemp-meta">${other.role.split('·')[0].trim()} · ~${overlapYears}y overlap</span>
                       </button>
                     `;
@@ -499,7 +696,7 @@ export class TimelineMapController {
           <div>
             <div class="insp-kicker">
               <span class="era-dot" style="background:var(--accent-gold)"></span>
-              <span>Synchronized Snapshot · Tap any person to map their overlaps</span>
+              <span>Drag the year slider above or tap anyone below</span>
             </div>
             <h3 class="insp-title">Alive / Active in ${formatYear(this.activeYear)}</h3>
           </div>
@@ -514,20 +711,21 @@ export class TimelineMapController {
                     const lane = LANE_META[p.lane];
                     return `
                       <button type="button" class="contemp-chip" data-focus-person="${p.id}">
-                        <span class="era-dot" style="background:${lane.color}"></span>
-                        <span class="contemp-name">${p.name}</span>
+                        <span class="contemp-top">
+                          <span class="era-dot" style="background:${lane.color}"></span>
+                          <span class="contemp-name">${p.name}</span>
+                        </span>
                         <span class="contemp-meta">${p.role.split('·')[0].trim()} · ${p.spanText.split('(')[0].trim()}</span>
                       </button>
                     `;
                   })
                   .join('')
-              : `<p class="insp-empty">Drag the year slider or click anywhere on the timeline above to inspect who was alive or serving.</p>`
+              : `<p class="insp-empty">No mapped individuals active in ${formatYear(this.activeYear)}. Drag the slider or tap a quick date pill above.</p>`
           }
         </div>
       `;
     }
 
-    // Wire contemporary chips & Jump-to-3D button
     this.dom.inspector.querySelectorAll('[data-focus-person]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.focusPerson(btn.dataset.focusPerson);

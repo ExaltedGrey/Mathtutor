@@ -915,9 +915,15 @@ function bindEvents() {
     renderIndexModalList(e.target.value);
   });
 
-  // Mobile Bottom Sheet Toggle & Swipe
+  // Mobile Bottom Sheet Toggle (both handle and header) & Swipe
   dom.sheetHandleBtn.addEventListener('click', () => {
     setSheetExpanded(!state.sheetExpanded);
+  });
+
+  dom.detailPanel.querySelector('.detail-header')?.addEventListener('click', () => {
+    if (window.innerWidth <= 860) {
+      setSheetExpanded(!state.sheetExpanded);
+    }
   });
 
   let touchStartY = null;
@@ -1021,10 +1027,8 @@ function boot() {
 
   if (webglReady) {
     animate();
-    requestAnimationFrame(() => {
-      dom.loader.classList.add('done');
-    });
   }
+  dom.loader.classList.add('done');
 }
 
 boot();
